@@ -46,7 +46,9 @@
     attribute float a_kind;
     attribute float a_param;
     uniform vec2 u_res, u_center;
-    uniform float u_f, u_D, u_ly, u_rot, u_time, u_reveal, u_fade, u_dpr, u_maxPt, u_focus, u_burstStart, u_kRef, u_fwI;
+    uniform float u_f, u_D, u_ly, u_rot, u_time, u_reveal, u_fade, u_dpr, u_maxPt, u_focus, u_burstStart, u_kRef, u_fwI,
+                  u_build, u_lines, u_travel, u_speed, u_spaceF, u_spaceI;
+    uniform vec2 u_vp;
     varying vec3 v_col;
     varying float v_alpha, v_kind, v_soft;
     float hash(float n) { return fract(sin(n) * 43758.5453123); }
@@ -61,6 +63,22 @@
       gl_PointSize = 0.0;
       v_alpha = 0.0; v_col = col; v_kind = kind; v_soft = 0.0;
 
+      if (kind > 5.5) {
+        /* universo: estrellas en 3D que pasan junto a la cámara durante el viaje */
+        float z = mod(a_pos.z - u_travel, 20.0) + 0.12;
+        if (u_lines > 0.5 && a_param > 0.5) z += u_speed * 0.06;     /* cola de la estela */
+        vec2 off = a_pos.xy / z * u_spaceF;
+        vec2 sp = vec2(u_vp.x + off.x, u_vp.y - off.y);
+        float tw = 0.7 + 0.3 * sin(u_time * (0.8 + a_seed * 3.0) + a_seed * 40.0);
+        float al = a_size * smoothstep(20.0, 15.0, z) * smoothstep(0.12, 0.6, z) * tw * u_spaceI;
+        if (u_lines > 0.5) al *= clamp(u_speed / 6.0, 0.0, 1.0) * 1.1;
+        gl_Position = vec4(sp.x / u_res.x * 2.0 - 1.0, 1.0 - sp.y / u_res.y * 2.0, 0.9995, 1.0);
+        gl_PointSize = clamp((1.2 + a_size) * 2.6 / sqrt(z), 1.4, 5.0) * u_dpr;
+        v_col = col;
+        v_alpha = al;
+        v_soft = 0.0;
+        return;
+      }
       if (kind > 4.5) {
         /* fuegos artificiales al fondo: se dibujan en pantalla, detrás de todo y algo desenfocados */
         float slot = floor(a_param / 8.0 + 0.01);
@@ -127,6 +145,20 @@
           p.x += sin(u_time * 0.6 + a_seed * 6.2831) * 0.025;
           p.z += cos(u_time * 0.5 + a_seed * 4.0) * 0.02;
         }
+        if (kind < 1.5) {
+          /* el árbol se forma de arriba hacia abajo con polvo que cae de la estrella */
+          float th = (1.1 - a_pos.y) * 0.72 + hash(a_seed * 17.0) * 0.22;
+          float prog = clamp((u_build - th) / 0.3, 0.0, 1.0);
+          if (prog <= 0.0) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; }
+          if (u_lines > 0.5) {
+            alpha *= smoothstep(0.55, 1.0, prog);
+          } else {
+            float e = 1.0 - pow(1.0 - prog, 3.0);
+            vec3 from = vec3(0.0, 1.085, 0.0) + (vec3(hash(a_seed * 3.1), hash(a_seed * 5.7), hash(a_seed * 9.3)) - 0.5) * 0.14;
+            p = mix(from, p, e);
+            alpha *= 1.0 + 2.2 * sin(prog * 3.14159);
+          }
+        }
         if (kind > 3.5) {
           q = p + vec3(sin(u_time * 0.05 + a_seed * 9.0) * 0.08, 0.0, 0.0);
         } else {
@@ -143,7 +175,7 @@
 
       if (kind < 0.5) {
         /* agujas */
-        alpha = (0.2 + 0.8 * front) * (0.82 + 0.18 * sin(u_time * 1.6 + a_seed * 50.0));
+        alpha *= (0.2 + 0.8 * front) * (0.82 + 0.18 * sin(u_time * 1.6 + a_seed * 50.0));
         /* al alejarse, más trazos caen en el mismo píxel: se compensa para no quemar el blanco */
         alpha *= clamp(k * u_dpr / u_kRef, 0.12, 1.0);
         if (a_param > 0.5) {
@@ -154,7 +186,7 @@
       } else if (kind < 1.5) {
         /* lucecitas */
         float tw = 0.5 + 0.5 * sin(u_time * (1.1 + a_seed * 2.6) + a_seed * 90.0);
-        alpha = (0.3 + 0.7 * front) * (0.15 + 0.85 * tw * tw);
+        alpha *= (0.3 + 0.7 * front) * (0.15 + 0.85 * tw * tw);
         size *= 0.7 + 0.6 * tw;
       } else if (kind < 2.5) {
         /* espirales */
@@ -165,7 +197,7 @@
         alpha = (0.28 + 0.72 * fr) * (0.55 + 0.8 * pulse + 2.2 * head);
         size *= 1.0 + 1.8 * head + 0.6 * pulse;
       } else if (kind < 3.5) {
-        alpha = 0.5;
+        alpha = 0.5 * u_fade;
         soft = 0.7;
       } else if (kind < 4.5) {
         /* destellos desenfocados del fondo */
@@ -180,7 +212,6 @@
       alpha *= min(1.0, raw * raw) / (1.0 + blur * blur * 2.8);
       soft = max(soft, clamp(blur * 1.5, 0.0, 1.0));
       alpha *= smoothstep(0.06, 0.32, d);
-      if (kind < 2.5) alpha *= u_fade;
 
       gl_Position = pos;
       gl_PointSize = clamp(raw, 1.0, u_maxPt);
@@ -197,7 +228,7 @@
       float r2 = dot(c, c);
       if (r2 > 1.0) discard;
       float a;
-      if (v_kind > 0.5 && v_kind < 2.5 && v_soft < 0.5) {
+      if ((v_kind > 0.5 && v_kind < 2.5 || v_kind > 5.5) && v_soft < 0.5) {
         a = exp(-r2 * 14.0) * 1.7 + exp(-r2 * 3.2) * 0.32;
       } else {
         float sharp = 1.0 - smoothstep(0.45, 1.0, sqrt(r2));
@@ -219,7 +250,8 @@
     attribute float a_size;
     attribute float a_seed;
     uniform vec2 u_res, u_center;
-    uniform float u_f, u_D, u_ly, u_rot, u_dpr, u_maxPt, u_fade, u_time;
+    uniform float u_f, u_D, u_ly, u_rot, u_dpr, u_maxPt, u_fade, u_time, u_build;
+    float hash(float n) { return fract(sin(n) * 43758.5453123); }
     varying vec3 v_col;
     varying float v_light, v_seed, v_alpha;
     ${PROJECT}
@@ -232,10 +264,14 @@
       vec4 pos = project(q, d, k);
       v_col = a_col; v_seed = a_seed;
       v_light = 0.45 + 0.55 * clamp(0.5 + 0.5 * q.z / 0.42, 0.0, 1.0);
-      v_alpha = u_fade * smoothstep(0.1, 0.4, d);
+      v_alpha = smoothstep(0.1, 0.4, d);
       if (d < 0.1) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); gl_PointSize = 0.0; return; }
       gl_Position = pos;
-      gl_PointSize = clamp(2.0 * a_size * k * u_dpr, 1.0, u_maxPt);
+      float th = (1.1 - a_pos.y) * 0.72 + hash(a_seed * 17.0) * 0.22 + 0.25;
+      float pop = clamp((u_build - th) / 0.25, 0.0, 1.0);
+      pop = pop * pop * (3.0 - 2.0 * pop);
+      if (pop <= 0.0) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); gl_PointSize = 0.0; return; }
+      gl_PointSize = clamp(2.0 * a_size * k * u_dpr * pop, 1.0, u_maxPt);
     }`;
 
   const ORN_FS = HP + `
@@ -304,9 +340,25 @@
   const COMPOSITE_FS = HP + `
     uniform sampler2D u_scene, u_b1, u_b2;
     uniform vec2 u_res, u_star, u_glowC;
-    uniform float u_starI, u_flash, u_time, u_starRot, u_bloom, u_intro, u_starSize;
+    uniform float u_starI, u_flash, u_time, u_starRot, u_bloom, u_intro, u_starSize, u_travel, u_nebI, u_galR;
+    uniform vec2 u_gal;
     varying vec2 v_uv;
     float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+    float vnoise(vec2 p) {
+      vec2 i = floor(p), f = fract(p);
+      f = f * f * (3.0 - 2.0 * f);
+      return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+    }
+    float fbm5(vec2 p) {
+      float s = 0.0, a = 0.5;
+      for (int i = 0; i < 5; i++) { s += a * vnoise(p); p = p * 2.03 + vec2(1.7, 9.2); a *= 0.5; }
+      return s;
+    }
+    float fbm3(vec2 p) {
+      float s = 0.0, a = 0.5;
+      for (int i = 0; i < 3; i++) { s += a * vnoise(p); p = p * 2.03 + vec2(1.7, 9.2); a *= 0.5; }
+      return s / 0.875;
+    }
     void main() {
       vec2 fc = gl_FragCoord.xy;
       float invH = 1.0 / u_res.y;
@@ -316,11 +368,45 @@
       vec2 be = bp * vec2(1.0, 0.75);
       float g = exp(-dot(be, be) * 2.4);
       float vy = v_uv.y;
-      vec3 bg = mix(vec3(0.002, 0.003, 0.008), vec3(0.016, 0.02, 0.045), smoothstep(0.0, 1.0, vy));
+      vec3 bg = mix(vec3(0.002, 0.003, 0.008), vec3(0.016, 0.02, 0.045), smoothstep(0.0, 1.0, vy)) * (0.35 + 0.65 * u_intro);
       bg = mix(bg, vec3(0.035, 0.04, 0.075), g * 0.8);
       /* neblina cálida muy suave detrás del árbol y en el horizonte */
       bg += vec3(0.075, 0.045, 0.018) * exp(-dot(bp, bp) * 3.2) * u_intro;
       bg += vec3(0.03, 0.018, 0.008) * exp(-pow((vy - 0.18) * 4.0, 2.0)) * u_intro;
+
+      /* nebulosas: se acercan mientras la cámara viaja (efecto de profundidad) */
+      if (u_nebI > 0.001) {
+        vec2 np = (fc - u_star) * invH;
+        vec2 n1 = np * exp(-u_travel * 0.045) * 1.5 + vec2(3.1, 7.4);
+        vec2 w = vec2(fbm3(n1 * 1.6 + 4.0), fbm3(n1 * 1.6 + 9.0));
+        float d1 = fbm5(n1 + w * 0.55);
+        float hue = fbm3(n1 * 0.6 + 2.0);
+        vec3 nc = mix(vec3(0.04, 0.09, 0.26), vec3(0.3, 0.07, 0.32), smoothstep(0.4, 0.7, hue));
+        nc = mix(nc, vec3(0.08, 0.22, 0.3), smoothstep(0.62, 0.8, fbm3(n1 * 0.9 + 7.0)) * 0.6);
+        float dens = smoothstep(0.4, 0.78, d1);
+        nc = mix(nc, vec3(0.7, 0.45, 0.18), smoothstep(0.7, 0.92, d1) * 0.75);
+        float dust = smoothstep(0.48, 0.7, fbm3(n1 * 2.4 + 5.0));
+        vec3 neb = nc * dens * (1.0 - 0.7 * dust) * 1.6;
+        vec2 n2 = np * exp(-u_travel * 0.018) * 0.8 + vec2(11.0, 2.0);
+        neb += vec3(0.02, 0.03, 0.08) * smoothstep(0.5, 0.95, fbm3(n2));
+        bg += neb * u_nebI * 1.9;
+      }
+
+      /* galaxia espiral que pasa de lado durante el viaje */
+      if (u_galR > 1.0) {
+        vec2 g = (fc - u_gal) / u_galR;
+        g = mat2(0.86, -0.5, 0.5, 0.86) * g;
+        g.y /= 0.42;
+        float gr = length(g);
+        if (gr < 1.6) {
+          float ga = atan(g.y, g.x);
+          float arm = 0.5 + 0.5 * cos(2.0 * (ga - log(gr + 0.04) * 2.6 - u_time * 0.04));
+          float grain = 0.55 + 0.45 * vnoise(g * 14.0 + 3.0);
+          float gal = exp(-gr * 2.6) * (0.25 + 0.75 * pow(arm, 3.0)) * grain * smoothstep(1.5, 0.3, gr);
+          vec3 gcol = mix(vec3(1.0, 0.85, 0.6), vec3(0.55, 0.65, 1.0), smoothstep(0.05, 0.6, gr));
+          bg += gcol * (gal * 0.9 + exp(-gr * gr * 70.0) * 1.2) * u_nebI;
+        }
+      }
 
       vec4 sc = texture2D(u_scene, v_uv);
       vec3 col = bg * (1.0 - clamp(sc.a, 0.0, 1.0)) + sc.rgb;
@@ -657,6 +743,21 @@
       orn.push(p[0], p[1], p[2], c[0], c[1], c[2], size, Math.random());
     }
 
+    // universo: estrellas repartidas en un túnel profundo frente a la cámara
+    const nStars = hi ? 4200 : 2800, nStreak = hi ? 1200 : 800;
+    for (let i = 0; i < nStars; i++) {
+      const a = Math.random() * TAU, r = 0.15 + Math.sqrt(Math.random()) * 12;
+      const temp = Math.random();
+      const c = temp < 0.35 ? [0.75, 0.84, 1.0] : temp < 0.8 ? [1.0, 0.97, 0.92] : [1.0, 0.82, 0.58];
+      const b = 0.55 + Math.pow(Math.random(), 4) * 2.2;
+      const x = Math.cos(a) * r, y = Math.sin(a) * r, z = Math.random() * 20;
+      push(x, y, z, c[0], c[1], c[2], b, 6, 0);
+      if (i < nStreak) {
+        lines.push(x, y, z, c[0], c[1], c[2], b, Math.random(), 6, 0);
+        lines.push(x, y, z, c[0] * 0.3, c[1] * 0.3, c[2] * 0.3, b, Math.random(), 6, 1);
+      }
+    }
+
     return { points: new Float32Array(pts), lines: new Float32Array(lines), ornaments: new Float32Array(orn) };
   }
 
@@ -737,7 +838,7 @@
   /* ------------------------------------------------------------------ */
   /* Tamaño y cámara                                                     */
   /* ------------------------------------------------------------------ */
-  const D_END = 2.8, D_START = 0.55;
+  const D_END = 2.8;
   let W = 0, H = 0, dpr = 1, f = 1, cx = 0, cy = 0, lowQ = false;
 
   function resize() {
@@ -817,6 +918,13 @@
     set(prog, 'u_dpr', dpr);
     set(prog, 'u_maxPt', maxPt);
     set(prog, 'u_fade', cam.fade);
+    set(prog, 'u_build', cam.build);
+    set(prog, 'u_lines', 0);
+    set(prog, 'u_travel', cam.travel);
+    set(prog, 'u_speed', cam.speed);
+    set(prog, 'u_vp', cx, cam.starY);
+    set(prog, 'u_spaceF', Math.max(W, H) * 0.9);
+    set(prog, 'u_spaceI', cam.spaceI);
   }
 
   function frame(now) {
@@ -825,13 +933,21 @@
     resize();
 
     const t = (now - start) / 1000 + timeOffset;
-    const intro = easeInOut(t / 8);
+    // 0–4.6 s viaje por el universo · 4.6 s llega a la estrella · 4.8–8.2 s el polvo forma el árbol
+    const TRAVEL = 4.6, DIST = 38;
+    const travel = DIST * easeInOut(t / TRAVEL);
+    const speed = t < TRAVEL ? (DIST * (easeInOut((t + 0.02) / TRAVEL) - easeInOut((t - 0.02) / TRAVEL))) / 0.04 : 0;
+    const build = clamp((t - 4.8) / 3.0, 0, 1) * 1.25;
+    const intro = ease(build / 1.25);
+    const D = D_END * (1 + 0.12 * (1 - intro));
     const cam = {
-      t,
-      D: D_START + (D_END - D_START) * intro,
-      ly: 0.3 + 0.2 * intro,
+      t, travel, speed, build,
+      D,
+      ly: 0.5,
       rot: t * (reduce ? 0.06 : 0.2) + 0.5,
-      fade: clamp(t / 1.4, 0, 1),
+      fade: intro,
+      spaceI: 1 - 0.45 * intro,
+      starY: cy - (1.085 - 0.5) * (f / D),
     };
 
     // 1) escena
@@ -882,6 +998,7 @@
     // ramas y agujas como trazos finos
     gl.useProgram(P.lines.p);
     setCamera(P.lines, cam);
+    set(P.lines, 'u_lines', 1);
     set(P.lines, 'u_reveal', 1);
     set(P.lines, 'u_focus', cam.D);
     set(P.lines, 'u_burstStart', 10.5);
@@ -913,9 +1030,13 @@
 
     // 3) composición final con estrella
     const k = f / cam.D;
-    const starY = cy - (1.085 - cam.ly) * k;
-    const appear = ease((t - 6.6) / 1.1);
-    const flash = t > 7.2 ? Math.exp(-(t - 7.2) * 1.7) : 0;
+    const starY = cam.starY;
+    const approach = ease(t / TRAVEL);
+    const appear = 0.35 + 0.65 * approach;
+    const flash = t > TRAVEL ? Math.exp(-(t - TRAVEL) * 1.6) : 0;
+    // galaxia: un objeto lejano que crece y se va de lado mientras avanzamos
+    const gz = 33 - travel;
+    const galF = Math.max(W, H) * 0.9 * dpr;
 
     quad(P.comp, null);
     bindTex(P.comp, 'u_scene', 0, scene);
@@ -927,10 +1048,16 @@
     set(P.comp, 'u_starI', appear * (0.9 + 0.1 * Math.sin(t * 2.6)));
     set(P.comp, 'u_flash', flash);
     set(P.comp, 'u_starRot', t * 0.08);
-    set(P.comp, 'u_starSize', k * 0.055 * dpr);
+    set(P.comp, 'u_starSize', k * 0.055 * dpr * (0.3 + 0.7 * approach));
+    set(P.comp, 'u_travel', travel);
+    set(P.comp, 'u_nebI', 1 - 0.6 * intro);
+    if (gz > 0.6) {
+      set(P.comp, 'u_gal', cx * dpr - (3.2 / gz) * galF, (H - starY) * dpr + (1.4 / gz) * galF);
+      set(P.comp, 'u_galR', (3.2 / gz) * galF * 0.5);
+    } else set(P.comp, 'u_galR', 0);
     set(P.comp, 'u_time', t);
-    set(P.comp, 'u_bloom', 0.7 + 0.6 * intro); // de cerca menos halo, de lejos más
-    set(P.comp, 'u_intro', clamp(t / 3, 0, 1));
+    set(P.comp, 'u_bloom', 1.0 + 0.3 * intro);
+    set(P.comp, 'u_intro', intro);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
 
     // calidad adaptativa: si va lento, baja la resolución una vez
