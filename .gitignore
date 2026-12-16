@@ -1,0 +1,7 @@
+# Material de referencia (no forma parte de la página)
+*.mp4
+arbol navideño.webp
+
+.env
+.DS_Store
+Thumbs.db
