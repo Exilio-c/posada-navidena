@@ -148,15 +148,22 @@
         if (kind < 1.5) {
           /* el árbol se forma de arriba hacia abajo con polvo que cae de la estrella */
           float th = (1.1 - a_pos.y) * 0.72 + hash(a_seed * 17.0) * 0.22;
-          float prog = clamp((u_build - th) / 0.3, 0.0, 1.0);
+          float prog = clamp((u_build - th) / 0.45, 0.0, 1.0);
           if (prog <= 0.0) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; }
           if (u_lines > 0.5) {
-            alpha *= smoothstep(0.55, 1.0, prog);
+            alpha *= smoothstep(0.6, 1.0, prog);
           } else {
-            float e = 1.0 - pow(1.0 - prog, 3.0);
-            vec3 from = vec3(0.0, 1.085, 0.0) + (vec3(hash(a_seed * 3.1), hash(a_seed * 5.7), hash(a_seed * 9.3)) - 0.5) * 0.14;
-            p = mix(from, p, e);
-            alpha *= 1.0 + 2.2 * sin(prog * 3.14159);
+            /* cae desde la estrella girando en espiral alrededor del árbol hasta su lugar */
+            float e = 1.0 - pow(1.0 - prog, 2.4);
+            float rf = length(p.xz);
+            float af = atan(p.z, p.x);
+            float spin = (5.5 + 2.5 * hash(a_seed * 4.7)) * (1.0 - e);
+            float rr = rf * e + sin(e * 3.14159) * (0.16 + 0.1 * hash(a_seed * 8.3));
+            float yy = mix(1.085, p.y, 1.0 - pow(1.0 - e, 1.6));
+            p = vec3(cos(af + spin) * rr, yy, sin(af + spin) * rr);
+            float fly = sin(prog * 3.14159);
+            alpha *= 1.0 + 2.6 * fly;
+            col = mix(col, vec3(1.0, 0.8, 0.45) * 1.5, fly * 0.7);
           }
         }
         if (kind > 3.5) {
@@ -267,8 +274,8 @@
       v_alpha = smoothstep(0.1, 0.4, d);
       if (d < 0.1) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); gl_PointSize = 0.0; return; }
       gl_Position = pos;
-      float th = (1.1 - a_pos.y) * 0.72 + hash(a_seed * 17.0) * 0.22 + 0.25;
-      float pop = clamp((u_build - th) / 0.25, 0.0, 1.0);
+      float th = (1.1 - a_pos.y) * 0.72 + hash(a_seed * 17.0) * 0.22 + 0.4;
+      float pop = clamp((u_build - th) / 0.22, 0.0, 1.0);
       pop = pop * pop * (3.0 - 2.0 * pop);
       if (pop <= 0.0) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); gl_PointSize = 0.0; return; }
       gl_PointSize = clamp(2.0 * a_size * k * u_dpr * pop, 1.0, u_maxPt);
@@ -340,8 +347,8 @@
   const COMPOSITE_FS = HP + `
     uniform sampler2D u_scene, u_b1, u_b2;
     uniform vec2 u_res, u_star, u_glowC;
-    uniform float u_starI, u_flash, u_time, u_starRot, u_bloom, u_intro, u_starSize, u_travel, u_nebI, u_galR;
-    uniform vec2 u_gal;
+    uniform float u_starI, u_flash, u_time, u_starRot, u_bloom, u_intro, u_starSize, u_travel, u_nebI;
+    uniform vec4 u_gals[3];
     varying vec2 v_uv;
     float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
     float vnoise(vec2 p) {
@@ -374,37 +381,75 @@
       bg += vec3(0.075, 0.045, 0.018) * exp(-dot(bp, bp) * 3.2) * u_intro;
       bg += vec3(0.03, 0.018, 0.008) * exp(-pow((vy - 0.18) * 4.0, 2.0)) * u_intro;
 
-      /* nebulosas: se acercan mientras la cámara viaja (efecto de profundidad) */
+      vec2 np = (fc - u_star) * invH;
+
+      /* Vía Láctea: franja diagonal lejana con polvo oscuro y miles de estrellitas */
       if (u_nebI > 0.001) {
-        vec2 np = (fc - u_star) * invH;
-        vec2 n1 = np * exp(-u_travel * 0.045) * 1.5 + vec2(3.1, 7.4);
-        vec2 w = vec2(fbm3(n1 * 1.6 + 4.0), fbm3(n1 * 1.6 + 9.0));
-        float d1 = fbm5(n1 + w * 0.55);
-        float hue = fbm3(n1 * 0.6 + 2.0);
-        vec3 nc = mix(vec3(0.04, 0.09, 0.26), vec3(0.3, 0.07, 0.32), smoothstep(0.4, 0.7, hue));
-        nc = mix(nc, vec3(0.08, 0.22, 0.3), smoothstep(0.62, 0.8, fbm3(n1 * 0.9 + 7.0)) * 0.6);
-        float dens = smoothstep(0.4, 0.78, d1);
-        nc = mix(nc, vec3(0.7, 0.45, 0.18), smoothstep(0.7, 0.92, d1) * 0.75);
-        float dust = smoothstep(0.48, 0.7, fbm3(n1 * 2.4 + 5.0));
-        vec3 neb = nc * dens * (1.0 - 0.7 * dust) * 1.6;
-        vec2 n2 = np * exp(-u_travel * 0.018) * 0.8 + vec2(11.0, 2.0);
-        neb += vec3(0.02, 0.03, 0.08) * smoothstep(0.5, 0.95, fbm3(n2));
-        bg += neb * u_nebI * 1.9;
+        float zm = exp(-u_travel * 0.012);
+        vec2 mw = mat2(0.84, 0.54, -0.54, 0.84) * (np * zm) + vec2(0.0, 0.18);
+        float wob = (fbm3(vec2(mw.x * 2.0, 1.3)) - 0.5) * 0.18;
+        float v = mw.y + wob;
+        float band = exp(-v * v * 18.0);
+        float cl = fbm3(mw * vec2(3.0, 6.0) + 1.7);
+        vec3 mwc = mix(vec3(0.16, 0.18, 0.32), vec3(0.42, 0.33, 0.24), smoothstep(0.4, 0.75, cl));
+        float lane = exp(-pow((v - 0.015 + (cl - 0.5) * 0.06) * 26.0, 2.0));
+        bg += mwc * band * (0.35 + 0.65 * cl) * (1.0 - 0.75 * lane) * 0.55 * u_nebI;
+        /* estrellitas: cada celda tiene una, de tamaño fijo en pantalla */
+        float cells = 150.0;
+        vec2 cp = mw * cells;
+        vec2 cid = floor(cp);
+        vec2 sp = vec2(hash(cid), hash(cid + 7.3));
+        float dpx = length(fract(cp) - sp) * (u_res.y / cells) / zm;
+        float hv = hash(cid + 3.1);
+        float on = step(hv, 0.06 + 0.55 * band);
+        float mag = pow(hash(cid + 11.7), 3.0);
+        bg += vec3(0.9, 0.92, 1.0) * on * exp(-dpx * dpx * 0.9) * (0.15 + 0.6 * mag) * u_nebI;
       }
 
-      /* galaxia espiral que pasa de lado durante el viaje */
-      if (u_galR > 1.0) {
-        vec2 g = (fc - u_gal) / u_galR;
-        g = mat2(0.86, -0.5, 0.5, 0.86) * g;
-        g.y /= 0.42;
+      /* nebulosas de colores: dos capas a distinta distancia (paralaje) */
+      if (u_nebI > 0.001) {
+        vec2 n1 = np * exp(-u_travel * 0.026) * 1.4 + vec2(3.1, 7.4);
+        vec2 w = vec2(fbm3(n1 * 1.6 + 4.0), fbm3(n1 * 1.6 + 9.0));
+        float d1 = fbm5(n1 * 1.3 + w * 0.7);
+        float h1 = fbm3(n1 * 0.55 + 2.0);
+        float h2 = fbm3(n1 * 0.8 + 13.0);
+        vec3 magenta = vec3(0.55, 0.1, 0.45);
+        vec3 violet = vec3(0.28, 0.1, 0.55);
+        vec3 blue = vec3(0.07, 0.2, 0.62);
+        vec3 teal = vec3(0.05, 0.42, 0.5);
+        vec3 nc = mix(blue, violet, smoothstep(0.38, 0.6, h1));
+        nc = mix(nc, magenta, smoothstep(0.55, 0.72, h1));
+        nc = mix(nc, teal, smoothstep(0.58, 0.75, h2) * 0.8);
+        float dens = smoothstep(0.42, 0.8, d1);
+        float core = smoothstep(0.66, 0.9, d1);
+        nc = mix(nc, vec3(1.0, 0.66, 0.3), core * 0.65);
+        float dust = smoothstep(0.5, 0.72, fbm3(n1 * 2.6 + 5.0));
+        vec3 neb = nc * (dens * 0.75 + core * 0.9) * (1.0 - 0.8 * dust);
+        /* capa lejana, más suave */
+        vec2 n2 = np * exp(-u_travel * 0.012) * 0.9 + vec2(11.0, 2.0);
+        float d2 = fbm3(n2 + w * 0.3);
+        neb += mix(vec3(0.05, 0.08, 0.25), vec3(0.22, 0.06, 0.25), fbm3(n2 * 0.7 + 4.0)) * smoothstep(0.45, 0.85, d2) * 0.7;
+        bg += neb * u_nebI * 0.75;
+      }
+
+      /* galaxias espirales: pasan a los lados durante el viaje */
+      for (int i = 0; i < 3; i++) {
+        vec4 G = u_gals[i];
+        if (G.z < 1.0) continue;
+        float fi = float(i);
+        vec2 g = (fc - G.xy) / G.z;
+        float ca = cos(0.5 + fi * 1.3), sa = sin(0.5 + fi * 1.3);
+        g = mat2(ca, -sa, sa, ca) * g;
+        g.y /= 0.38 + fi * 0.16;
         float gr = length(g);
         if (gr < 1.6) {
           float ga = atan(g.y, g.x);
-          float arm = 0.5 + 0.5 * cos(2.0 * (ga - log(gr + 0.04) * 2.6 - u_time * 0.04));
-          float grain = 0.55 + 0.45 * vnoise(g * 14.0 + 3.0);
+          float arm = 0.5 + 0.5 * cos(2.0 * (ga - log(gr + 0.04) * (2.4 + fi * 0.5) - u_time * 0.04));
+          float grain = 0.55 + 0.45 * vnoise(g * 14.0 + 3.0 + fi);
           float gal = exp(-gr * 2.6) * (0.25 + 0.75 * pow(arm, 3.0)) * grain * smoothstep(1.5, 0.3, gr);
-          vec3 gcol = mix(vec3(1.0, 0.85, 0.6), vec3(0.55, 0.65, 1.0), smoothstep(0.05, 0.6, gr));
-          bg += gcol * (gal * 0.9 + exp(-gr * gr * 70.0) * 1.2) * u_nebI;
+          vec3 outer = fi < 0.5 ? vec3(0.55, 0.65, 1.0) : (fi < 1.5 ? vec3(0.85, 0.55, 0.95) : vec3(0.5, 0.85, 0.95));
+          vec3 gcol = mix(vec3(1.0, 0.85, 0.6), outer, smoothstep(0.05, 0.6, gr));
+          bg += gcol * (gal * 0.9 + exp(-gr * gr * 70.0) * 1.2) * G.w;
         }
       }
 
@@ -744,7 +789,7 @@
     }
 
     // universo: estrellas repartidas en un túnel profundo frente a la cámara
-    const nStars = hi ? 4200 : 2800, nStreak = hi ? 1200 : 800;
+    const nStars = hi ? 6500 : 4200, nStreak = hi ? 1500 : 1000;
     for (let i = 0; i < nStars; i++) {
       const a = Math.random() * TAU, r = 0.15 + Math.sqrt(Math.random()) * 12;
       const temp = Math.random();
@@ -937,8 +982,8 @@
     const TRAVEL = 4.6, DIST = 38;
     const travel = DIST * easeInOut(t / TRAVEL);
     const speed = t < TRAVEL ? (DIST * (easeInOut((t + 0.02) / TRAVEL) - easeInOut((t - 0.02) / TRAVEL))) / 0.04 : 0;
-    const build = clamp((t - 4.8) / 3.0, 0, 1) * 1.25;
-    const intro = ease(build / 1.25);
+    const build = clamp((t - 4.8) / 3.6, 0, 1) * 1.55;
+    const intro = ease(build / 1.55);
     const D = D_END * (1 + 0.12 * (1 - intro));
     const cam = {
       t, travel, speed, build,
@@ -977,10 +1022,10 @@
     gl.depthMask(false);
     gl.useProgram(P.points.p);
     setCamera(P.points, cam);
-    set(P.points, 'u_reveal', ease((t - 7.8) / 3.4));
+    set(P.points, 'u_reveal', ease((t - 8.0) / 3.4));
     set(P.points, 'u_focus', cam.D);
-    set(P.points, 'u_burstStart', 10.5);
-    set(P.points, 'u_fwI', clamp((t - 10.5) / 2, 0, 1));
+    set(P.points, 'u_burstStart', 11);
+    set(P.points, 'u_fwI', clamp((t - 11) / 2, 0, 1));
     set(P.points, 'u_kRef', 2100);
     const layout = (buf) => {
       gl.bindBuffer(gl.ARRAY_BUFFER, buf);
@@ -1001,7 +1046,7 @@
     set(P.lines, 'u_lines', 1);
     set(P.lines, 'u_reveal', 1);
     set(P.lines, 'u_focus', cam.D);
-    set(P.lines, 'u_burstStart', 10.5);
+    set(P.lines, 'u_burstStart', 11);
     set(P.lines, 'u_fwI', 0);
     set(P.lines, 'u_kRef', 2100);
     layout(lineBuf);
@@ -1035,7 +1080,6 @@
     const appear = 0.35 + 0.65 * approach;
     const flash = t > TRAVEL ? Math.exp(-(t - TRAVEL) * 1.6) : 0;
     // galaxia: un objeto lejano que crece y se va de lado mientras avanzamos
-    const gz = 33 - travel;
     const galF = Math.max(W, H) * 0.9 * dpr;
 
     quad(P.comp, null);
@@ -1051,10 +1095,18 @@
     set(P.comp, 'u_starSize', k * 0.055 * dpr * (0.3 + 0.7 * approach));
     set(P.comp, 'u_travel', travel);
     set(P.comp, 'u_nebI', 1 - 0.6 * intro);
-    if (gz > 0.6) {
-      set(P.comp, 'u_gal', cx * dpr - (3.2 / gz) * galF, (H - starY) * dpr + (1.4 / gz) * galF);
-      set(P.comp, 'u_galR', (3.2 / gz) * galF * 0.5);
-    } else set(P.comp, 'u_galR', 0);
+    // [x, y, profundidad, tamaño] de cada galaxia en el espacio
+    const galDefs = [[-3.2, 1.4, 33, 3.2], [4.2, -2.4, 22, 2.6], [-4.6, -0.5, 70, 4.2]];
+    const galArr = new Float32Array(12);
+    galDefs.forEach((g, i) => {
+      const z = g[2] - travel;
+      if (z < 0.6) return;
+      galArr[i * 4] = cx * dpr + (g[0] / z) * galF;
+      galArr[i * 4 + 1] = (H - starY) * dpr + (g[1] / z) * galF;
+      galArr[i * 4 + 2] = (g[3] / z) * galF * 0.5;
+      galArr[i * 4 + 3] = (i === 2 ? 0.8 : 1) * (1 - 0.5 * intro);
+    });
+    if (P.comp.u['u_gals[0]']) gl.uniform4fv(P.comp.u['u_gals[0]'], galArr);
     set(P.comp, 'u_time', t);
     set(P.comp, 'u_bloom', 1.0 + 0.3 * intro);
     set(P.comp, 'u_intro', intro);

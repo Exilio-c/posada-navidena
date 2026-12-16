@@ -93,7 +93,7 @@ svg { width: 1.15em; height: 1.15em; fill: none; stroke: currentColor; stroke-wi
   text-shadow: 0 0 14px var(--glow), 0 0 42px rgba(255, 170, 70, 0.3);
   opacity: 0;
   transform: translateY(14px);
-  animation: rise 1.8s cubic-bezier(.2,.7,.2,1) 8.6s forwards;
+  animation: rise 1.8s cubic-bezier(.2,.7,.2,1) 9s forwards;
 }
 
 .hero__year {
@@ -103,7 +103,7 @@ svg { width: 1.15em; height: 1.15em; fill: none; stroke: currentColor; stroke-wi
   text-indent: 0.6em;
   color: var(--ice-dim);
   opacity: 0;
-  animation: rise 1.4s ease-out 9.5s forwards;
+  animation: rise 1.4s ease-out 9.9s forwards;
 }
 
 .hero__scroll {
@@ -124,7 +124,7 @@ svg { width: 1.15em; height: 1.15em; fill: none; stroke: currentColor; stroke-wi
   text-transform: uppercase;
   white-space: nowrap;
   opacity: 0;
-  animation: fade 1s ease 10.4s forwards;
+  animation: fade 1s ease 10.8s forwards;
   -webkit-tap-highlight-color: transparent;
 }
 .hero__scroll::after {
