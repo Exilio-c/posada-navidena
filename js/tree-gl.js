@@ -82,7 +82,7 @@
         q = c + a_pos * rad;
         q.y -= age * age * 0.05;
         alpha = pow(1.0 - age, 1.6) * (0.55 + 0.45 * sin(u_time * 10.0 + a_seed * 60.0));
-        col = mix(vec3(0.8, 0.9, 1.0), vec3(1.0, 0.8, 0.48), step(0.62, h2)) * 1.4;
+        col = mix(vec3(1.0, 0.93, 0.8), vec3(1.0, 0.72, 0.34), step(0.45, h2)) * 1.4;
       } else {
         vec3 p = a_pos;
         if (kind > 2.5 && kind < 3.5) {
@@ -112,8 +112,8 @@
         alpha *= clamp(k * u_dpr / u_kRef, 0.12, 1.0);
         if (a_param > 0.5) {
           float sp = pow(0.5 + 0.5 * sin(u_time * (1.8 + a_seed * 3.0) + a_seed * 70.0), 8.0);
-          alpha *= 0.7 + 2.6 * sp;
-          size *= 1.0 + 0.8 * sp;
+          alpha *= 0.7 + 3.4 * sp;
+          size *= 1.0 + 1.1 * sp;
         }
       } else if (kind < 1.5) {
         /* lucecitas */
@@ -217,15 +217,15 @@
       float spec = pow(max(dot(n, normalize(L + vec3(0.0, 0.0, 1.0))), 0.0), 90.0);
       float spec2 = pow(max(dot(n, normalize(normalize(vec3(0.75, -0.3, 0.5)) + vec3(0.0, 0.0, 1.0))), 0.0), 30.0);
       vec3 R = reflect(vec3(0.0, 0.0, -1.0), n);
-      vec3 env = mix(vec3(0.01, 0.02, 0.05), vec3(0.22, 0.42, 0.85), smoothstep(-0.3, 0.9, R.y));
+      vec3 env = mix(vec3(0.015, 0.012, 0.01), vec3(0.75, 0.6, 0.38), smoothstep(-0.3, 0.9, R.y));
       float sp = sin(R.x * 21.0 + v_seed * 40.0 + u_time * 0.25) * sin(R.y * 17.0 + v_seed * 13.0);
       env += vec3(1.0) * smoothstep(0.82, 1.0, sp) * 0.8;
       float fres = pow(1.0 - n.z, 2.5);
       vec3 col = v_col * (0.1 + 0.7 * diff)
                + v_col * env * 1.1
                + vec3(1.0, 0.98, 0.94) * spec * 1.8
-               + vec3(0.6, 0.8, 1.0) * spec2 * 0.22
-               + vec3(0.35, 0.6, 1.0) * fres * 0.5;
+               + vec3(1.0, 0.85, 0.6) * spec2 * 0.25
+               + vec3(1.0, 0.72, 0.38) * fres * 0.45;
       col *= v_light;
       float edge = 1.0 - smoothstep(0.82, 1.0, r2);
       gl_FragColor = vec4(col, edge * v_alpha);
@@ -279,12 +279,12 @@
       vec2 bp = (fc - u_glowC) * invH;
       vec2 be = bp * vec2(1.0, 0.75);
       float g = exp(-dot(be, be) * 2.4);
-      vec3 bg = mix(vec3(0.004, 0.009, 0.026), vec3(0.025, 0.07, 0.17), g);
-      bg += vec3(0.012, 0.035, 0.1) * exp(-dot(bp, bp) * 9.0) * u_intro;
+      vec3 bg = mix(vec3(0.004, 0.007, 0.02), vec3(0.03, 0.045, 0.09), g);
+      bg += vec3(0.07, 0.042, 0.016) * exp(-dot(bp, bp) * 7.0) * u_intro;
 
       vec4 sc = texture2D(u_scene, v_uv);
       vec3 col = bg * (1.0 - clamp(sc.a, 0.0, 1.0)) + sc.rgb;
-      col += (texture2D(u_b1, v_uv).rgb * 0.85 + texture2D(u_b2, v_uv).rgb * 0.9) * u_bloom;
+      col += (texture2D(u_b1, v_uv).rgb * 0.9 + texture2D(u_b2, v_uv).rgb * 1.15) * u_bloom;
 
       /* estrella: núcleo, rayos y destello horizontal */
       if (u_starI > 0.001) {
@@ -297,8 +297,8 @@
         float band = exp(-abs(sd.y) * 45.0) * exp(-abs(sd.x) * 1.6) * 0.07;
         float rays = pow(abs(cos(a * 2.0)), 260.0) * exp(-r * (26.0 - u_flash * 12.0)) * 1.1;
         float rays2 = pow(abs(sin(a * 2.0)), 400.0) * exp(-r * 48.0) * 0.7;
-        col += vec3(0.8, 0.91, 1.0) * (core + streak + band + rays + rays2) * u_starI * boost;
-        col += vec3(0.22, 0.42, 1.0) * u_flash * 0.3 * exp(-r * 3.0);
+        col += vec3(1.0, 0.9, 0.72) * (core + streak + band + rays + rays2) * u_starI * boost;
+        col += vec3(1.0, 0.6, 0.22) * u_flash * 0.3 * exp(-r * 3.0);
       }
 
       /* revelado tipo película */
@@ -384,13 +384,13 @@
     const push = (x, y, z, r, g, b, size, kind, param) =>
       pts.push(x, y, z, r, g, b, size, Math.random(), kind, param);
 
-    // color hielo: de azul profundo (interior) a blanco escarcha (puntas)
+    // color: de bronce profundo (interior) a blanco cálido (puntas); "cool" da un toque champán plateado
     function ice(t, cool) {
-      const i = 0.14 + 1.0 * Math.pow(t, 1.25);
+      const i = 0.13 + 1.0 * Math.pow(t, 1.25);
       return [
-        (0.2 + 0.72 * t - cool * 0.12) * i,
-        (0.36 + 0.6 * t + cool * 0.04) * i,
-        (0.74 + 0.26 * t) * i,
+        (0.44 + 0.56 * t - cool * 0.04) * i,
+        (0.28 + 0.64 * t + cool * 0.02) * i,
+        (0.11 + 0.68 * t + cool * 0.12) * i,
       ];
     }
     function vert(x, y, z, t, cool) {
@@ -403,7 +403,7 @@
     }
     function frost(x, y, z, t, size, sparkle) {
       const c = ice(t, 0);
-      push(x, y, z, c[0] * 1.15, c[1] * 1.1, c[2], size, 0, sparkle ? 1 : 0);
+      push(x, y, z, c[0] * 1.12, c[1] * 1.08, c[2] * 1.02, size, 0, sparkle ? 1 : 0);
     }
 
     const needleStep = hi ? 0.0068 : 0.011;
@@ -452,7 +452,7 @@
             for (let k = -1; k <= 1; k += 2) {
               const nx = dx * 0.55 + px * k * 0.75, nz = dz * 0.55 + pz * k * 0.75, ny = -0.3 + jit(0.45);
               seg(bx, by, bz, tm * 0.85, bx + nx * nl, by + ny * nl, bz + nz * nl, Math.min(1, tm * 1.12), cool);
-              if (rng() < 0.1) frost(bx + nx * nl, by + ny * nl, bz + nz * nl, Math.min(1, tm * 1.15), 0.0024, rng() < 0.5);
+              if (rng() < 0.17) frost(bx + nx * nl, by + ny * nl, bz + nz * nl, Math.min(1, tm * 1.15), 0.0024, rng() < 0.6);
             }
           }
 
@@ -502,13 +502,13 @@
     }
 
     // lucecitas parpadeantes
-    const nLights = hi ? 420 : 280;
+    const nLights = hi ? 700 : 460;
     for (let i = 0; i < nLights; i++) {
       const src = Math.random() < 0.6 ? twigTips : branchTips;
       const p = src[(Math.random() * src.length) | 0];
-      const warm = Math.random() < 0.22;
+      const warm = Math.random() < 0.6;
       push(p[0] * 1.02, p[1] + 0.004, p[2] * 1.02,
-        warm ? 1.25 : 1.05, warm ? 1.0 : 1.12, warm ? 0.7 : 1.25,
+        warm ? 1.35 : 1.2, warm ? 0.92 : 1.1, warm ? 0.45 : 0.9,
         0.0065 + Math.random() * 0.004, 1, 0);
     }
 
@@ -522,7 +522,7 @@
         const rr = rmax(clamp(y, 0, 1)) * 1.17 + 0.05 + 0.07 * (1 - t);
         const th = 0.0055;
         push(Math.cos(ang) * rr + (Math.random() * 2 - 1) * th, y + (Math.random() * 2 - 1) * th * 0.5,
-          Math.sin(ang) * rr + (Math.random() * 2 - 1) * th, 0.5, 0.72, 1.0, 0.003, 2, t);
+          Math.sin(ang) * rr + (Math.random() * 2 - 1) * th, 1.0, 0.74, 0.36, 0.003, 2, t);
       }
       const B = 120;
       for (let i = 0; i < B; i++) {
@@ -530,7 +530,7 @@
         const y = -0.05 + t * 1.08;
         const ang = t * 3.4 * TAU + k * Math.PI;
         const rr = rmax(clamp(y, 0, 1)) * 1.17 + 0.05 + 0.07 * (1 - t);
-        push(Math.cos(ang) * rr, y, Math.sin(ang) * rr, 0.9, 0.97, 1.1, 0.0075, 2, t);
+        push(Math.cos(ang) * rr, y, Math.sin(ang) * rr, 1.25, 1.02, 0.7, 0.0075, 2, t);
       }
     }
 
@@ -538,7 +538,7 @@
     const nSnow = hi ? 520 : 300;
     for (let i = 0; i < nSnow; i++) {
       push((Math.random() * 2 - 1) * 1.7, Math.random() * 2.6 - 0.6, (Math.random() * 2 - 1) * 1.5 - 0.2,
-        0.62, 0.7, 0.85, 0.003 + Math.random() * 0.006, 3, 0.03 + Math.random() * 0.06);
+        0.8, 0.76, 0.68, 0.003 + Math.random() * 0.006, 3, 0.03 + Math.random() * 0.06);
     }
 
     // destellos desenfocados del fondo
@@ -546,7 +546,7 @@
       const a = Math.random() * TAU;
       const r = 1.2 + Math.random() * 2.2;
       push(Math.cos(a) * r, Math.random() * 2.2 - 0.4, -1.6 - Math.random() * 2.5,
-        0.1, 0.2 + Math.random() * 0.1, 0.5 + Math.random() * 0.2, 0.06 + Math.random() * 0.12, 4, 0);
+        0.5, 0.32 + Math.random() * 0.08, 0.12 + Math.random() * 0.06, 0.06 + Math.random() * 0.12, 4, 0);
     }
 
     // chispas (6 grupos que se reciclan)
@@ -559,12 +559,12 @@
 
     // esferas colgando de las puntas de las ramas
     const palette = [
-      [0.95, 0.7, 0.28],  // dorado
-      [0.3, 0.72, 0.88],  // turquesa hielo
-      [0.8, 0.85, 0.92],  // plata
-      [0.95, 0.7, 0.28],
-      [0.3, 0.72, 0.88],
-      [0.16, 0.32, 0.78], // azul profundo
+      [0.95, 0.68, 0.26], // dorado
+      [0.92, 0.8, 0.6],   // champán
+      [0.78, 0.48, 0.2],  // oro viejo
+      [1.0, 0.84, 0.48],  // oro claro
+      [0.92, 0.8, 0.6],
+      [0.95, 0.68, 0.26],
     ];
     const orn = [];
     const placed = [];
@@ -735,7 +735,7 @@
   }
 
   const start = performance.now();
-  const timeOffset = reduce ? 9 : 0;
+  const timeOffset = reduce ? 12 : 0;
   let running = true, raf = 0;
   let perfFrames = 0, perfTime = 0, last = start;
 
@@ -758,13 +758,13 @@
     resize();
 
     const t = (now - start) / 1000 + timeOffset;
-    const intro = easeInOut(t / 5.4);
+    const intro = easeInOut(t / 8);
     const cam = {
       t,
       D: D_START + (D_END - D_START) * intro,
       ly: 0.3 + 0.2 * intro,
       rot: t * (reduce ? 0.06 : 0.2) + 0.5,
-      fade: clamp(t / 0.7, 0, 1),
+      fade: clamp(t / 1.4, 0, 1),
     };
 
     // 1) escena
@@ -794,9 +794,9 @@
     gl.depthMask(false);
     gl.useProgram(P.points.p);
     setCamera(P.points, cam);
-    set(P.points, 'u_reveal', ease((t - 5.2) / 2.8));
+    set(P.points, 'u_reveal', ease((t - 7.8) / 3.4));
     set(P.points, 'u_focus', cam.D);
-    set(P.points, 'u_burstStart', 8);
+    set(P.points, 'u_burstStart', 11);
     set(P.points, 'u_kRef', 2100);
     const layout = (buf) => {
       gl.bindBuffer(gl.ARRAY_BUFFER, buf);
@@ -816,7 +816,7 @@
     setCamera(P.lines, cam);
     set(P.lines, 'u_reveal', 1);
     set(P.lines, 'u_focus', cam.D);
-    set(P.lines, 'u_burstStart', 8);
+    set(P.lines, 'u_burstStart', 11);
     set(P.lines, 'u_kRef', 2100);
     layout(lineBuf);
     gl.drawArrays(gl.LINES, 0, nLines);
@@ -829,7 +829,7 @@
     quad(P.bright, b1);
     bindTex(P.bright, 'u_tex', 0, scene);
     set(P.bright, 'u_texel', 1.5 / scene.w, 1.5 / scene.h);
-    set(P.bright, 'u_knee', 0.06);
+    set(P.bright, 'u_knee', 0.04);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     blur(b1, b1t, 1);
     blur(b1, b1t, 2);
@@ -845,8 +845,8 @@
     // 3) composición final con estrella
     const k = f / cam.D;
     const starY = cy - (1.06 - cam.ly) * k;
-    const appear = ease((t - 4.3) / 0.9);
-    const flash = t > 4.8 ? Math.exp(-(t - 4.8) * 2.0) : 0;
+    const appear = ease((t - 6.6) / 1.1);
+    const flash = t > 7.2 ? Math.exp(-(t - 7.2) * 1.7) : 0;
 
     quad(P.comp, null);
     bindTex(P.comp, 'u_scene', 0, scene);
@@ -859,14 +859,14 @@
     set(P.comp, 'u_flash', flash);
     set(P.comp, 'u_starRot', t * 0.08);
     set(P.comp, 'u_time', t);
-    set(P.comp, 'u_bloom', 0.95);
+    set(P.comp, 'u_bloom', 0.7 + 0.6 * intro); // de cerca menos halo, de lejos más
     set(P.comp, 'u_intro', clamp(t / 3, 0, 1));
     gl.drawArrays(gl.TRIANGLES, 0, 3);
 
     // calidad adaptativa: si va lento, baja la resolución una vez
     const dt = now - last;
     last = now;
-    if (t > 6 && !lowQ && dt < 250) {
+    if (t > 3 && !lowQ && dt < 250) {
       perfFrames++;
       perfTime += dt;
       if (perfFrames >= 90) {
