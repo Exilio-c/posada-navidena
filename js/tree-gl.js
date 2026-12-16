@@ -46,7 +46,7 @@
     attribute float a_kind;
     attribute float a_param;
     uniform vec2 u_res, u_center;
-    uniform float u_f, u_D, u_ly, u_rot, u_time, u_reveal, u_fade, u_dpr, u_maxPt, u_focus, u_burstStart, u_kRef;
+    uniform float u_f, u_D, u_ly, u_rot, u_time, u_reveal, u_fade, u_dpr, u_maxPt, u_focus, u_burstStart, u_kRef, u_fwI;
     varying vec3 v_col;
     varying float v_alpha, v_kind, v_soft;
     float hash(float n) { return fract(sin(n) * 43758.5453123); }
@@ -62,27 +62,63 @@
       v_alpha = 0.0; v_col = col; v_kind = kind; v_soft = 0.0;
 
       if (kind > 4.5) {
-        /* chispas que estallan a los lados (espacio de cámara) */
-        float slot = a_param;
-        float period = 3.4 + hash(slot * 7.13) * 1.8;
-        float tt = u_time - u_burstStart + hash(slot * 3.71) * period;
+        /* fuegos artificiales al fondo: se dibujan en pantalla, detrás de todo y algo desenfocados */
+        float slot = floor(a_param / 8.0 + 0.01);
+        float lag = a_param - slot * 8.0;
+        float period = 4.6 + hash(slot * 7.13) * 2.8;
+        float tt = u_time - u_burstStart - slot * 1.1 - hash(slot * 3.71) * 0.8;
         if (tt < 0.0) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; }
         float cyc = floor(tt / period);
-        float age = (tt - cyc * period) / 2.3;
-        if (age >= 1.0) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; }
+        float lt = tt - cyc * period;
         float h1 = hash(slot * 13.3 + cyc * 1.77);
         float h2 = hash(slot * 5.91 + cyc * 3.13);
         float h3 = hash(slot * 2.37 + cyc * 9.71);
         float h4 = hash(slot * 8.11 + cyc * 4.43);
+        float h5 = hash(slot * 1.53 + cyc * 6.29);
         float side = h1 < 0.5 ? -1.0 : 1.0;
-        vec3 c = vec3(side * (0.5 + h2 * 0.42), 0.45 + h3 * 0.75, -0.25 - h4 * 0.5);
-        float e = 1.0 - pow(1.0 - min(age * 1.25, 1.0), 3.0);
-        float ring = step(0.5, h4);
-        float rad = (0.07 + 0.08 * h3) * e * mix(sqrt(a_seed), 1.0, ring);
-        q = c + a_pos * rad;
-        q.y -= age * age * 0.05;
-        alpha = pow(1.0 - age, 1.6) * (0.55 + 0.45 * sin(u_time * 10.0 + a_seed * 60.0));
-        col = mix(vec3(1.0, 0.93, 0.8), vec3(1.0, 0.72, 0.34), step(0.45, h2)) * 1.4;
+        vec2 c = vec2(side * (0.3 + 0.58 * h2), 0.2 + 0.62 * h3);   /* centro en coordenadas de pantalla */
+        float px = min(u_res.x, u_res.y);
+        vec2 toN = 2.0 / u_res;
+        float L = 0.85 + 0.35 * h5;                                   /* subida del cohete */
+        bool willow = h4 > 0.62;                                      /* "sauce" dorado que cae */
+        vec3 tint = h5 < 0.4 ? vec3(1.0, 0.74, 0.34) : (h5 < 0.65 ? vec3(1.0, 0.9, 0.74) : (h5 < 0.85 ? vec3(1.0, 0.62, 0.48) : vec3(0.86, 0.9, 1.0)));
+        if (willow) tint = vec3(1.0, 0.7, 0.3);
+        vec2 ndc;
+        float sz, al;
+        if (lag > 6.5) {
+          /* cohete subiendo con estela */
+          float p = lt - a_pos.x * 0.32;
+          if (p < 0.0 || lt > L) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; }
+          float u = p / L;
+          float y0 = -1.05;
+          ndc = vec2(c.x + sin(u * 8.0 + h2 * 6.0) * 0.006, mix(y0, c.y, 1.0 - (1.0 - u) * (1.0 - u)));
+          al = (1.0 - a_pos.x) * 0.55;
+          sz = 2.2 * (1.0 - a_pos.x * 0.6);
+          col = vec3(1.0, 0.82, 0.55) * 1.3;
+        } else {
+          float life = willow ? 3.4 : 2.3 + 0.5 * h3;
+          float tau = lt - L - lag * (willow ? 0.05 : 0.024);
+          if (tau < 0.0 || tau > life) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; }
+          vec3 dir = a_pos;
+          if (h4 > 0.4 && h4 < 0.62) dir.xy = normalize(dir.xy + 1e-4);   /* anillo */
+          float R = px * (0.14 + 0.08 * h1) * (willow ? 1.15 : 1.0);
+          float e = 1.0 - exp(-tau * (willow ? 2.4 : 3.4));
+          vec2 off = dir.xy * R * e * (0.9 + 0.1 * hash(a_seed * 91.0));
+          off.y -= px * (willow ? 0.05 : 0.025) * tau * tau;
+          ndc = c + off * toN;
+          float k = tau / life;
+          al = pow(1.0 - k, 1.4) * pow(1.0 - lag / 7.0, 1.6) * mix(0.15, 1.0, smoothstep(0.0, 0.3, tau));
+          if (k > 0.55) al *= 0.35 + 0.65 * step(0.45, hash(floor(u_time * 18.0) + a_seed * 131.0));
+          col = mix(vec3(1.0, 0.95, 0.85) * 1.3, tint * 1.35, smoothstep(0.0, 0.3, tau));
+          sz = (2.4 - lag * 0.22) * (willow ? 1.1 : 1.0);
+        }
+        float blurFw = 1.8;                                            /* desenfoque de fondo */
+        gl_Position = vec4(ndc, 0.999, 1.0);
+        gl_PointSize = clamp(sz * blurFw * u_dpr, 1.0, u_maxPt);
+        v_col = col;
+        v_alpha = al * 0.75 * u_fwI;
+        v_soft = 0.6;
+        return;
       } else {
         vec3 p = a_pos;
         if (kind > 2.5 && kind < 3.5) {
@@ -268,7 +304,7 @@
   const COMPOSITE_FS = HP + `
     uniform sampler2D u_scene, u_b1, u_b2;
     uniform vec2 u_res, u_star, u_glowC;
-    uniform float u_starI, u_flash, u_time, u_starRot, u_bloom, u_intro;
+    uniform float u_starI, u_flash, u_time, u_starRot, u_bloom, u_intro, u_starSize;
     varying vec2 v_uv;
     float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
     void main() {
@@ -279,26 +315,63 @@
       vec2 bp = (fc - u_glowC) * invH;
       vec2 be = bp * vec2(1.0, 0.75);
       float g = exp(-dot(be, be) * 2.4);
-      vec3 bg = mix(vec3(0.004, 0.007, 0.02), vec3(0.03, 0.045, 0.09), g);
-      bg += vec3(0.07, 0.042, 0.016) * exp(-dot(bp, bp) * 7.0) * u_intro;
+      float vy = v_uv.y;
+      vec3 bg = mix(vec3(0.002, 0.003, 0.008), vec3(0.016, 0.02, 0.045), smoothstep(0.0, 1.0, vy));
+      bg = mix(bg, vec3(0.035, 0.04, 0.075), g * 0.8);
+      /* neblina cálida muy suave detrás del árbol y en el horizonte */
+      bg += vec3(0.075, 0.045, 0.018) * exp(-dot(bp, bp) * 3.2) * u_intro;
+      bg += vec3(0.03, 0.018, 0.008) * exp(-pow((vy - 0.18) * 4.0, 2.0)) * u_intro;
 
       vec4 sc = texture2D(u_scene, v_uv);
       vec3 col = bg * (1.0 - clamp(sc.a, 0.0, 1.0)) + sc.rgb;
       col += (texture2D(u_b1, v_uv).rgb * 0.9 + texture2D(u_b2, v_uv).rgb * 1.15) * u_bloom;
 
-      /* estrella: núcleo, rayos y destello horizontal */
+      /* estrella de 5 puntas facetada, con halo y destellos finos */
       if (u_starI > 0.001) {
-        vec2 sd = (fc - u_star) * invH;
-        float r = length(sd);
-        float a = atan(sd.y, sd.x) + u_starRot;
-        float boost = 1.0 + u_flash * 2.5;
-        float core = exp(-r * r * 7000.0) * 2.2 + exp(-r * 55.0) * 0.55 + exp(-r * 12.0) * 0.1;
-        float streak = exp(-abs(sd.y) * 900.0) * exp(-abs(sd.x) * (2.4 - u_flash * 1.2)) * 0.8;
-        float band = exp(-abs(sd.y) * 45.0) * exp(-abs(sd.x) * 1.6) * 0.07;
-        float rays = pow(abs(cos(a * 2.0)), 260.0) * exp(-r * (26.0 - u_flash * 12.0)) * 1.1;
-        float rays2 = pow(abs(sin(a * 2.0)), 400.0) * exp(-r * 48.0) * 0.7;
-        col += vec3(1.0, 0.9, 0.72) * (core + streak + band + rays + rays2) * u_starI * boost;
-        col += vec3(1.0, 0.6, 0.22) * u_flash * 0.3 * exp(-r * 3.0);
+        vec2 p = (fc - u_star) / u_starSize;           /* en radios de estrella */
+        float r = length(p);
+        float boost = 1.0 + u_flash * 2.0;
+        float tw = 0.85 + 0.15 * sin(u_time * 2.3) * sin(u_time * 1.3 + 1.0);
+
+        /* forma: distancia al borde de una estrella de 5 puntas */
+        float ang = atan(p.x, p.y);
+        float sector = 1.2566371;
+        float a = mod(ang + sector * 0.5, sector) - sector * 0.5;
+        vec2 q = r * vec2(abs(sin(a)), cos(a));
+        vec2 P1 = vec2(0.0, 1.0);
+        vec2 P2 = 0.44 * vec2(sin(sector * 0.5), cos(sector * 0.5));
+        vec2 e = P2 - P1;
+        float dist = dot(q - P1, normalize(vec2(-e.y, e.x)));
+        /* estrella de luz: las puntas se insinúan dentro del brillo, sin contorno duro */
+        float inside = 1.0 - smoothstep(-0.35, 0.25, dist);
+        float glowShape = exp(-max(dist, 0.0) * 3.2);
+        float coreL = exp(-r * r * 5.0);
+
+        /* halo cálido */
+        float halo = exp(-r * 0.9) * 0.16 + exp(-r * r * 0.35) * 0.22 + exp(-r * 0.22) * 0.05;
+
+        /* destellos: rayos finos que se afilan, más cortos en diagonal */
+        float rr = u_time * 0.05;
+        vec2 d1 = mat2(cos(rr), -sin(rr), sin(rr), cos(rr)) * p;
+        vec2 d2 = mat2(0.7071, -0.7071, 0.7071, 0.7071) * d1;
+        float len = 0.42 - u_flash * 0.25;
+        float ray = 0.0;
+        ray += exp(-abs(d1.y) / (0.045 + 0.016 * abs(d1.x))) * exp(-abs(d1.x) * len);
+        ray += exp(-abs(d1.x) / (0.03 + 0.012 * abs(d1.y))) * exp(-abs(d1.y) * len * 1.3);
+        ray += 0.55 * exp(-abs(d2.y) / (0.025 + 0.01 * abs(d2.x))) * exp(-abs(d2.x) * len * 2.2);
+        ray += 0.55 * exp(-abs(d2.x) / (0.025 + 0.01 * abs(d2.y))) * exp(-abs(d2.y) * len * 2.2);
+        ray *= smoothstep(0.3, 1.2, r) * 0.45 * tw;
+        /* reflejo horizontal suave (muy tenue) */
+        float streak = exp(-abs(p.y) * 3.5) * exp(-abs(p.x) * 0.09) * 0.05;
+        /* anillo que se expande al encenderse */
+        float ringR = 1.2 + (1.0 - u_flash) * 5.0;
+        float ring = exp(-pow((r - ringR) / 0.8, 2.0)) * u_flash * u_flash * 0.08;
+
+        vec3 glowC = vec3(1.0, 0.82, 0.52);
+        vec3 starL = vec3(1.0, 0.86, 0.6) * (inside * 0.45 + glowShape * 0.22)
+                   + vec3(1.0, 0.97, 0.9) * coreL * 1.5;
+        vec3 light = glowC * (halo + ray + streak + ring) + starL * tw;
+        col += light * boost * u_starI;
       }
 
       /* revelado tipo película */
@@ -541,19 +614,13 @@
         0.8, 0.76, 0.68, 0.003 + Math.random() * 0.006, 3, 0.03 + Math.random() * 0.06);
     }
 
-    // destellos desenfocados del fondo
-    for (let i = 0; i < 46; i++) {
-      const a = Math.random() * TAU;
-      const r = 1.2 + Math.random() * 2.2;
-      push(Math.cos(a) * r, Math.random() * 2.2 - 0.4, -1.6 - Math.random() * 2.5,
-        0.5, 0.32 + Math.random() * 0.08, 0.12 + Math.random() * 0.06, 0.06 + Math.random() * 0.12, 4, 0);
-    }
-
-    // chispas (6 grupos que se reciclan)
-    for (let slot = 0; slot < 6; slot++) {
-      for (let i = 0; i < (hi ? 80 : 56); i++) {
-        const a = Math.random() * TAU;
-        push(Math.cos(a), Math.sin(a), (Math.random() * 2 - 1) * 0.3, 1, 1, 1, 0.0028, 5, slot);
+    // fuegos artificiales: cada grupo = un cohete con estela + chispas con su rastro
+    const nFw = hi ? 8 : 6, nSpark = hi ? 110 : 72, trail = hi ? 7 : 6;
+    for (let slot = 0; slot < nFw; slot++) {
+      for (let j = 0; j < 12; j++) push(j / 11, 0, 0, 1, 1, 1, 0, 5, slot * 8 + 7);
+      for (let i = 0; i < nSpark; i++) {
+        const z = Math.random() * 2 - 1, a = Math.random() * TAU, r = Math.sqrt(1 - z * z);
+        for (let l = 0; l < trail; l++) push(Math.cos(a) * r, Math.sin(a) * r, z, 1, 1, 1, 0, 5, slot * 8 + l);
       }
     }
 
@@ -796,7 +863,8 @@
     setCamera(P.points, cam);
     set(P.points, 'u_reveal', ease((t - 7.8) / 3.4));
     set(P.points, 'u_focus', cam.D);
-    set(P.points, 'u_burstStart', 11);
+    set(P.points, 'u_burstStart', 10.5);
+    set(P.points, 'u_fwI', clamp((t - 10.5) / 2, 0, 1));
     set(P.points, 'u_kRef', 2100);
     const layout = (buf) => {
       gl.bindBuffer(gl.ARRAY_BUFFER, buf);
@@ -816,7 +884,8 @@
     setCamera(P.lines, cam);
     set(P.lines, 'u_reveal', 1);
     set(P.lines, 'u_focus', cam.D);
-    set(P.lines, 'u_burstStart', 11);
+    set(P.lines, 'u_burstStart', 10.5);
+    set(P.lines, 'u_fwI', 0);
     set(P.lines, 'u_kRef', 2100);
     layout(lineBuf);
     gl.drawArrays(gl.LINES, 0, nLines);
@@ -844,7 +913,7 @@
 
     // 3) composición final con estrella
     const k = f / cam.D;
-    const starY = cy - (1.06 - cam.ly) * k;
+    const starY = cy - (1.085 - cam.ly) * k;
     const appear = ease((t - 6.6) / 1.1);
     const flash = t > 7.2 ? Math.exp(-(t - 7.2) * 1.7) : 0;
 
@@ -858,6 +927,7 @@
     set(P.comp, 'u_starI', appear * (0.9 + 0.1 * Math.sin(t * 2.6)));
     set(P.comp, 'u_flash', flash);
     set(P.comp, 'u_starRot', t * 0.08);
+    set(P.comp, 'u_starSize', k * 0.055 * dpr);
     set(P.comp, 'u_time', t);
     set(P.comp, 'u_bloom', 0.7 + 0.6 * intro); // de cerca menos halo, de lejos más
     set(P.comp, 'u_intro', clamp(t / 3, 0, 1));
