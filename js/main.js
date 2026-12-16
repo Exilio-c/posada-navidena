@@ -112,6 +112,104 @@
     reveals.forEach((el) => el.classList.add('is-visible'));
   }
 
+  // Hilo de luz: baja desde la estrella, pasa por cada capítulo y termina en el sello
+  const story = $('.story');
+  const svg = $('.thread');
+  if (story && svg) {
+    const NS = 'http://www.w3.org/2000/svg';
+    const base = svg.querySelector('.thread__base');
+    const halo = svg.querySelector('.thread__halo');
+    const line = svg.querySelector('.thread__line');
+    const spark = svg.querySelector('.thread__spark');
+    const sparkHalo = svg.querySelector('.thread__spark-halo');
+    const nodesG = svg.querySelector('.thread__nodes');
+    const endStar = $('[data-end]');
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let len = 0;
+    let nodes = [];
+    let endY = 0;
+
+    // posición sin contar las animaciones de aparición (offsetTop ignora transform)
+    const offset = (el) => {
+      let x = 0, y = 0;
+      while (el && el !== story) { x += el.offsetLeft; y += el.offsetTop; el = el.offsetParent; }
+      return { x, y };
+    };
+
+    const build = () => {
+      const W = story.clientWidth;
+      const H = story.offsetHeight;
+      svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+      svg.style.height = `${H}px`;
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+      const rail = parseFloat(getComputedStyle(story).getPropertyValue('--rail')) * rem;
+      const first = $('.chapter');
+      const x0 = offset(first).x + rail;
+      const cx = W / 2;
+      const ys = [...story.querySelectorAll('[data-node]')].map((n) => offset(n).y + n.offsetHeight / 2);
+      const star = offset(endStar);
+      const sx = star.x + endStar.getBoundingClientRect().width / 2;
+      endY = star.y - 6;
+      const y0 = ys[0];
+      const chapters = story.querySelectorAll('.chapter');
+      const last = chapters[chapters.length - 1];
+      const yA = offset(last).y + last.offsetHeight - 10;
+      const d = `M ${cx} 0 C ${cx} ${y0 * 0.55} ${x0} ${y0 * 0.3} ${x0} ${y0} ` +
+        `L ${x0} ${yA} C ${x0} ${yA + (endY - yA) * 0.6} ${sx} ${yA + (endY - yA) * 0.4} ${sx} ${endY}`;
+      [base, halo, line].forEach((p) => p.setAttribute('d', d));
+      len = line.getTotalLength();
+      [halo, line].forEach((p) => { p.style.strokeDasharray = `${len} ${len}`; });
+      nodesG.textContent = '';
+      nodes = ys.map((y) => {
+        const c = document.createElementNS(NS, 'circle');
+        c.setAttribute('cx', x0);
+        c.setAttribute('cy', y);
+        c.setAttribute('r', 2.5);
+        nodesG.appendChild(c);
+        return { c, y };
+      });
+      update();
+    };
+
+    let ticking = false;
+    const update = () => {
+      ticking = false;
+      if (!len) return;
+      const r = story.getBoundingClientRect();
+      const tipY = reduce ? Infinity : innerHeight * 0.62 - r.top;
+      // busca qué largo del camino llega hasta tipY (el camino siempre baja)
+      let lo = 0, hi = len;
+      if (tipY >= endY) lo = len;
+      else if (tipY > 0) {
+        for (let i = 0; i < 18; i++) {
+          const mid = (lo + hi) / 2;
+          if (line.getPointAtLength(mid).y < tipY) lo = mid; else hi = mid;
+        }
+      }
+      const off = len - lo;
+      halo.style.strokeDashoffset = off;
+      line.style.strokeDashoffset = off;
+      const pt = line.getPointAtLength(lo);
+      const show = lo > 1 && lo < len - 1 ? 1 : 0;
+      [spark, sparkHalo].forEach((el) => {
+        el.setAttribute('cx', pt.x);
+        el.setAttribute('cy', pt.y);
+        el.style.opacity = show;
+      });
+      nodes.forEach((n) => n.c.classList.toggle('is-lit', pt.y >= n.y - 1 || lo >= len));
+      endStar.classList.toggle('is-lit', lo >= len - 1);
+    };
+    const onScroll = () => {
+      if (!ticking) { ticking = true; requestAnimationFrame(update); }
+    };
+
+    build();
+    addEventListener('scroll', onScroll, { passive: true });
+    addEventListener('resize', build);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(build);
+    if ('ResizeObserver' in window) new ResizeObserver(build).observe(story);
+  }
+
   // Música opcional
   if (C.musica) {
     const btn = $('[data-music]');
