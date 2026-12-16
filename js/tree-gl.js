@@ -9,6 +9,7 @@
   if (!canvas) return;
 
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const FW_N = 12; // fuegos artificiales simultáneos como máximo
 
   function fallback() {
     const fresh = canvas.cloneNode(false);
@@ -39,6 +40,7 @@
 
   const POINTS_VS = `
     precision highp float;
+    #define FW_N ${FW_N}
     attribute vec3 a_pos;
     attribute vec3 a_col;
     attribute float a_size;
@@ -49,6 +51,7 @@
     uniform float u_f, u_D, u_ly, u_rot, u_time, u_reveal, u_fade, u_dpr, u_maxPt, u_focus, u_burstStart, u_kRef, u_fwI,
                   u_build, u_lines, u_travel, u_speed, u_spaceF, u_spaceI;
     uniform vec2 u_vp;
+    uniform vec4 u_fwA[FW_N], u_fwB[FW_N], u_fwC[FW_N];
     varying vec3 v_col;
     varying float v_alpha, v_kind, v_soft;
     float hash(float n) { return fract(sin(n) * 43758.5453123); }
@@ -80,62 +83,111 @@
         return;
       }
       if (kind > 4.5) {
-        /* fuegos artificiales al fondo: se dibujan en pantalla, detrás de todo y algo desenfocados */
+        /* fuegos artificiales: cada grupo lo programa JS (posición, inicio, tipo, colores) */
         float slot = floor(a_param / 8.0 + 0.01);
         float lag = a_param - slot * 8.0;
-        float period = 4.6 + hash(slot * 7.13) * 2.8;
-        float tt = u_time - u_burstStart - slot * 1.1 - hash(slot * 3.71) * 0.8;
-        if (tt < 0.0) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; }
-        float cyc = floor(tt / period);
-        float lt = tt - cyc * period;
-        float h1 = hash(slot * 13.3 + cyc * 1.77);
-        float h2 = hash(slot * 5.91 + cyc * 3.13);
-        float h3 = hash(slot * 2.37 + cyc * 9.71);
-        float h4 = hash(slot * 8.11 + cyc * 4.43);
-        float h5 = hash(slot * 1.53 + cyc * 6.29);
-        float side = h1 < 0.5 ? -1.0 : 1.0;
-        vec2 c = vec2(side * (0.3 + 0.58 * h2), 0.2 + 0.62 * h3);   /* centro en coordenadas de pantalla */
-        float px = min(u_res.x, u_res.y);
+        int si = int(slot + 0.5);
+        vec4 A = u_fwA[si];   /* x, y (pantalla), inicio, tipo */
+        vec4 B = u_fwB[si];   /* color 1, radio */
+        vec4 C = u_fwC[si];   /* color 2, subida */
+        float lt = u_time - A.z;
+        if (A.z < 0.0 || lt < 0.0) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; }
+        float type = A.w;
+        float L = C.w;
+        float big = max(u_res.x, u_res.y);
         vec2 toN = 2.0 / u_res;
-        float L = 0.85 + 0.35 * h5;                                   /* subida del cohete */
-        bool willow = h4 > 0.62;                                      /* "sauce" dorado que cae */
-        vec3 tint = h5 < 0.4 ? vec3(1.0, 0.74, 0.34) : (h5 < 0.65 ? vec3(1.0, 0.9, 0.74) : (h5 < 0.85 ? vec3(1.0, 0.62, 0.48) : vec3(0.86, 0.9, 1.0)));
-        if (willow) tint = vec3(1.0, 0.7, 0.3);
+        float bh = fract(A.z * 13.17 + slot * 0.37);
         vec2 ndc;
         float sz, al;
+        vec3 cc;
+        float soft = 0.45;
         if (lag > 6.5) {
-          /* cohete subiendo con estela */
-          float p = lt - a_pos.x * 0.32;
+          /* cohete: cabeza brillante, estela y chispitas que caen */
+          float j = a_pos.x;
+          float p = lt - j * 0.3;
           if (p < 0.0 || lt > L) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; }
           float u = p / L;
-          float y0 = -1.05;
-          ndc = vec2(c.x + sin(u * 8.0 + h2 * 6.0) * 0.006, mix(y0, c.y, 1.0 - (1.0 - u) * (1.0 - u)));
-          al = (1.0 - a_pos.x) * 0.55;
-          sz = 2.2 * (1.0 - a_pos.x * 0.6);
-          col = vec3(1.0, 0.82, 0.55) * 1.3;
+          float x0 = A.x + (bh - 0.5) * 0.3;
+          ndc = vec2(mix(x0, A.x, u) + sin(u * 10.0 + bh * 6.0) * 0.006,
+                     mix(-1.05, A.y, 1.0 - (1.0 - u) * (1.0 - u)));
+          ndc.y -= j * j * 0.05 * (0.5 + hash(a_seed * 5.0));
+          ndc.x += (hash(a_seed * 7.0) - 0.5) * 0.03 * j;
+          al = (1.0 - j) * 0.8 * (0.55 + 0.45 * step(0.4, hash(floor(u_time * 25.0) + a_seed * 50.0)));
+          sz = 2.6 * (1.0 - j * 0.6);
+          cc = vec3(1.0, 0.8, 0.5) * 1.4;
+          soft = 0.2;
         } else {
-          float life = willow ? 3.4 : 2.3 + 0.5 * h3;
-          float tau = lt - L - lag * (willow ? 0.05 : 0.024);
+          vec3 pd = a_pos;                 /* dirección principal (esfera) */
+          vec3 cd = a_col;                 /* dirección secundaria */
+          vec3 dir = normalize(pd + cd * 0.3);
+          float life = 2.4, grav = 0.03, lagDt = 0.024, drag = 3.4, rad = 1.0;
+          vec3 c1 = B.rgb, c2 = C.rgb;
+          cc = c1;
+          float R = B.w * big;
+          float tau0 = lt - L;
+          if (type < 0.5) {                          /* 0 peonía: cambia de color */
+          } else if (type < 1.5) {                   /* 1 saturno: anillo inclinado + núcleo */
+            if (a_size > 0.5) {
+              vec2 d2 = normalize(pd.xy + 1e-4);
+              float tilt = 0.9 + bh * 0.5, rot = bh * 6.2831;
+              vec2 e2 = vec2(d2.x, d2.y * cos(tilt));
+              dir = vec3(e2.x * cos(rot) - e2.y * sin(rot), e2.x * sin(rot) + e2.y * cos(rot), 0.0);
+            } else { rad = 0.42; cc = c2; }
+          } else if (type < 2.5) {                   /* 2 sauce dorado: cae lento y largo */
+            life = 3.9; grav = 0.11; lagDt = 0.06; drag = 2.2;
+          } else if (type < 3.5) {                   /* 3 crossette: cada chispa se divide en cruz */
+            life = 2.9; dir = pd; lagDt = 0.03;
+          } else if (type < 4.5) {                   /* 4 crisantemo con crepitar */
+            life = 2.7; lagDt = 0.036;
+          } else if (type < 5.5) {                   /* 5 palmera: pocos brazos gruesos */
+            if (hash(a_seed * 3.3) > 0.14) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; }
+            life = 3.1; grav = 0.08; lagDt = 0.05; drag = 2.6;
+          } else if (type < 6.5) {                   /* 6 doble: esfera dentro de esfera */
+            if (a_size > 0.5) { rad = 0.5; cc = c2; }
+          } else {                                   /* 7 estrobo: chispas plateadas que parpadean */
+            life = 2.9; drag = 2.8;
+          }
+          float tau = tau0 - lag * lagDt;
           if (tau < 0.0 || tau > life) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; }
-          vec3 dir = a_pos;
-          if (h4 > 0.4 && h4 < 0.62) dir.xy = normalize(dir.xy + 1e-4);   /* anillo */
-          float R = px * (0.14 + 0.08 * h1) * (willow ? 1.15 : 1.0);
-          float e = 1.0 - exp(-tau * (willow ? 2.4 : 3.4));
-          vec2 off = dir.xy * R * e * (0.9 + 0.1 * hash(a_seed * 91.0));
-          off.y -= px * (willow ? 0.05 : 0.025) * tau * tau;
-          ndc = c + off * toN;
+          float e = 1.0 - exp(-tau * drag);
+          vec2 off = dir.xy * R * rad * e * (0.88 + 0.12 * hash(a_seed * 91.0));
+          if (type > 2.5 && type < 3.5) {
+            float ts = 0.55;
+            float e1 = 1.0 - exp(-min(tau, ts) * drag);
+            off = pd.xy * R * 0.62 * e1;
+            if (tau > ts) {
+              float e2 = 1.0 - exp(-(tau - ts) * 3.0);
+              off += cd.xy * R * 0.32 * e2;
+              cc = c2;
+            }
+          }
+          off.y -= big * grav * tau * tau;
+          ndc = A.xy + off * toN;
           float k = tau / life;
-          al = pow(1.0 - k, 1.4) * pow(1.0 - lag / 7.0, 1.6) * mix(0.15, 1.0, smoothstep(0.0, 0.3, tau));
-          if (k > 0.55) al *= 0.35 + 0.65 * step(0.45, hash(floor(u_time * 18.0) + a_seed * 131.0));
-          col = mix(vec3(1.0, 0.95, 0.85) * 1.3, tint * 1.35, smoothstep(0.0, 0.3, tau));
-          sz = (2.4 - lag * 0.22) * (willow ? 1.1 : 1.0);
+          al = pow(1.0 - k, 1.3) * pow(1.0 - lag / 7.0, 1.6) * mix(0.15, 1.0, smoothstep(0.0, 0.25, tau));
+          sz = 2.4 - lag * 0.22;
+          if (type < 0.5) cc = mix(c1, c2, smoothstep(0.38, 0.55, k));
+          if (type > 2.5 && type < 3.5 && tau < 0.55) al *= 0.35;
+          if (type > 1.5 && type < 2.5) al *= 0.75 + 0.25 * step(0.3, hash(floor(u_time * 16.0) + a_seed * 77.0));
+          if (type > 3.5 && type < 4.5 && k > 0.55) {
+            float pop = step(0.62, hash(floor(u_time * 20.0) + a_seed * 131.0));
+            al *= 0.25 + 1.6 * pop;
+            sz *= 0.8 + 0.7 * pop;
+            cc = mix(cc, vec3(1.0, 0.96, 0.85), pop * 0.7);
+          }
+          if (type > 4.5 && type < 5.5) sz *= 1.7;
+          if (type > 6.5) {
+            float on = step(0.68, hash(floor(u_time * 14.0 + a_seed * 30.0) + a_seed));
+            al *= 0.15 + 2.2 * on;
+            sz *= 0.85;
+          }
+          cc = mix(vec3(1.0, 0.95, 0.85) * 1.3, cc * 1.35, smoothstep(0.0, 0.25, tau));
         }
-        float blurFw = 1.8;                                            /* desenfoque de fondo */
         gl_Position = vec4(ndc, 0.999, 1.0);
-        gl_PointSize = clamp(sz * blurFw * u_dpr, 1.0, u_maxPt);
-        v_col = col;
-        v_alpha = al * 0.75 * u_fwI;
-        v_soft = 0.6;
+        gl_PointSize = clamp(sz * 1.6 * u_dpr, 1.0, u_maxPt);
+        v_col = cc;
+        v_alpha = al * 0.8;
+        v_soft = soft;
         return;
       } else {
         vec3 p = a_pos;
@@ -349,6 +401,8 @@
     uniform vec2 u_res, u_star, u_glowC;
     uniform float u_starI, u_flash, u_time, u_starRot, u_bloom, u_intro, u_starSize, u_travel, u_nebI;
     uniform vec4 u_gals[3];
+    uniform vec3 u_skyC;
+    uniform vec3 u_skyP;
     varying vec2 v_uv;
     float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
     float vnoise(vec2 p) {
@@ -451,6 +505,12 @@
           vec3 gcol = mix(vec3(1.0, 0.85, 0.6), outer, smoothstep(0.05, 0.6, gr));
           bg += gcol * (gal * 0.9 + exp(-gr * gr * 70.0) * 1.2) * G.w;
         }
+      }
+
+      /* destello de los fuegos en el cielo */
+      if (u_skyP.z > 0.001) {
+        vec2 fp = (v_uv * 2.0 - 1.0 - u_skyP.xy) * vec2(u_res.x / u_res.y, 1.0);
+        bg += u_skyC * (0.02 + 0.09 * exp(-dot(fp, fp) * 2.5) * u_skyP.z);
       }
 
       vec4 sc = texture2D(u_scene, v_uv);
@@ -745,13 +805,22 @@
         0.8, 0.76, 0.68, 0.003 + Math.random() * 0.006, 3, 0.03 + Math.random() * 0.06);
     }
 
-    // fuegos artificiales: cada grupo = un cohete con estela + chispas con su rastro
-    const nFw = hi ? 8 : 6, nSpark = hi ? 110 : 72, trail = hi ? 7 : 6;
-    for (let slot = 0; slot < nFw; slot++) {
+    // fuegos artificiales: por grupo, un cohete (12 puntos) y chispas con rastro.
+    // Las chispas van de 4 en 4 con la misma dirección principal (para el tipo "crossette")
+    const nSpark = hi ? 168 : 112, trail = hi ? 7 : 6;
+    for (let slot = 0; slot < FW_N; slot++) {
       for (let j = 0; j < 12; j++) push(j / 11, 0, 0, 1, 1, 1, 0, 5, slot * 8 + 7);
-      for (let i = 0; i < nSpark; i++) {
+      for (let i = 0; i < nSpark; i += 4) {
         const z = Math.random() * 2 - 1, a = Math.random() * TAU, r = Math.sqrt(1 - z * z);
-        for (let l = 0; l < trail; l++) push(Math.cos(a) * r, Math.sin(a) * r, z, 1, 1, 1, 0, 5, slot * 8 + l);
+        const d = [Math.cos(a) * r, Math.sin(a) * r, z];
+        const ca = Math.random() * TAU;
+        for (let c = 0; c < 4; c++) {
+          const cang = ca + c * Math.PI / 2;
+          const inner = Math.random() < 0.4 ? 1 : 0;
+          for (let l = 0; l < trail; l++) {
+            push(d[0], d[1], d[2], Math.cos(cang), Math.sin(cang), 0, inner, 5, slot * 8 + l);
+          }
+        }
       }
     }
 
@@ -947,6 +1016,71 @@
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 
+  /* Programador de fuegos artificiales: decide dónde, cuándo y de qué tipo es cada uno */
+  const FW_COLORS = [
+    [1.0, 0.72, 0.3],   // dorado
+    [1.0, 0.9, 0.72],   // champán
+    [1.0, 0.55, 0.5],   // oro rosa
+    [0.85, 0.9, 1.0],   // plata
+    [0.78, 0.55, 1.0],  // violeta
+    [0.45, 0.9, 0.95],  // turquesa
+    [1.0, 0.42, 0.32],  // rojo cálido
+  ];
+  const FW_LIFE = [2.4, 2.4, 3.9, 2.9, 2.7, 3.1, 2.4, 2.9];
+  const fwA = new Float32Array(FW_N * 4).fill(-1);
+  const fwB = new Float32Array(FW_N * 4);
+  const fwC = new Float32Array(FW_N * 4);
+  const fwEnd = new Array(FW_N).fill(-1);
+  let fwNext = 11, fwFinale = 24;
+  const pick = (arr) => arr[(Math.random() * arr.length) | 0];
+  function launchFw(i, t0) {
+    const type = (Math.random() * 8) | 0;
+    let c1 = pick(FW_COLORS), c2 = pick(FW_COLORS);
+    if (type === 2 || type === 5) { c1 = FW_COLORS[0]; c2 = FW_COLORS[1]; }
+    if (type === 7) { c1 = c2 = FW_COLORS[3]; }
+    while (c2 === c1 && type !== 7 && type !== 2 && type !== 5) c2 = pick(FW_COLORS);
+    // a los lados del árbol, o arriba de la estrella de vez en cuando
+    let x, y;
+    if (Math.random() < 0.2) { x = (Math.random() * 2 - 1) * 0.35; y = 0.72 + Math.random() * 0.2; }
+    else { x = (Math.random() < 0.5 ? -1 : 1) * (0.32 + Math.random() * 0.6); y = 0.05 + Math.random() * 0.8; }
+    const L = 0.8 + Math.random() * 0.45;
+    const R = (W < H ? 0.12 : 0.13) + Math.random() * 0.1;
+    fwA.set([x, y, t0, type], i * 4);
+    fwB.set([c1[0], c1[1], c1[2], R], i * 4);
+    fwC.set([c2[0], c2[1], c2[2], L], i * 4);
+    fwEnd[i] = t0 + L + FW_LIFE[type] + 0.5;
+  }
+  function updateFireworks(t) {
+    if (reduce) return;
+    for (let i = 0; i < FW_N; i++) {
+      if (t < fwEnd[i] || t < fwNext) continue;
+      launchFw(i, fwNext);
+      fwNext += 0.35 + Math.random() * 0.9;
+    }
+    // gran final cada cierto tiempo: varios a la vez
+    if (t > fwFinale) {
+      let n = 0;
+      for (let i = 0; i < FW_N && n < 5; i++) {
+        if (t >= fwEnd[i]) { launchFw(i, t + n * 0.12); n++; }
+      }
+      fwFinale = t + 16 + Math.random() * 8;
+    }
+  }
+  // luz que deja cada explosión en el cielo
+  function skyFlash(t) {
+    let best = 0, bx = 0, by = 0, r = 0, g = 0, b = 0;
+    for (let i = 0; i < FW_N; i++) {
+      const t0 = fwA[i * 4 + 2];
+      if (t0 < 0) continue;
+      const tau = t - t0 - fwC[i * 4 + 3];
+      if (tau < 0 || tau > 2) continue;
+      const w = Math.exp(-tau * 3.2);
+      r += fwB[i * 4] * w; g += fwB[i * 4 + 1] * w; b += fwB[i * 4 + 2] * w;
+      if (w > best) { best = w; bx = fwA[i * 4]; by = fwA[i * 4 + 1]; }
+    }
+    return { r, g, b, best, bx, by };
+  }
+
   const start = performance.now();
   const timeOffset = reduce ? 12 : 0;
   let running = true, raf = 0;
@@ -1026,6 +1160,12 @@
     set(P.points, 'u_focus', cam.D);
     set(P.points, 'u_burstStart', 11);
     set(P.points, 'u_fwI', clamp((t - 11) / 2, 0, 1));
+    updateFireworks(t);
+    if (P.points.u['u_fwA[0]']) {
+      gl.uniform4fv(P.points.u['u_fwA[0]'], fwA);
+      gl.uniform4fv(P.points.u['u_fwB[0]'], fwB);
+      gl.uniform4fv(P.points.u['u_fwC[0]'], fwC);
+    }
     set(P.points, 'u_kRef', 2100);
     const layout = (buf) => {
       gl.bindBuffer(gl.ARRAY_BUFFER, buf);
@@ -1108,6 +1248,11 @@
     });
     if (P.comp.u['u_gals[0]']) gl.uniform4fv(P.comp.u['u_gals[0]'], galArr);
     set(P.comp, 'u_time', t);
+    const sf = skyFlash(t);
+    if (P.comp.u.u_skyC) {
+      gl.uniform3f(P.comp.u.u_skyC, sf.r, sf.g, sf.b);
+      gl.uniform3f(P.comp.u.u_skyP, sf.bx, sf.by, sf.best);
+    }
     set(P.comp, 'u_bloom', 1.0 + 0.3 * intro);
     set(P.comp, 'u_intro', intro);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
