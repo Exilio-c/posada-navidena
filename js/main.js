@@ -112,6 +112,108 @@
     reveals.forEach((el) => el.classList.add('is-visible'));
   }
 
+  // Polvo dorado: motas que flotan a distintas profundidades y chispas del hilo
+  const fx = (() => {
+    const cv = $('.dust');
+    const reduceFx = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const noop = { emit() {}, burst() {} };
+    if (!cv || reduceFx) return noop;
+    const ctx = cv.getContext('2d');
+    if (!ctx) return noop;
+
+    // brillo redondo pre-dibujado (mucho más rápido que dibujar degradados cada vez)
+    const sprite = document.createElement('canvas');
+    sprite.width = sprite.height = 64;
+    const sg = sprite.getContext('2d');
+    const grad = sg.createRadialGradient(32, 32, 0, 32, 32, 32);
+    grad.addColorStop(0, 'rgba(255,250,235,1)');
+    grad.addColorStop(0.18, 'rgba(255,220,150,0.85)');
+    grad.addColorStop(0.45, 'rgba(240,170,80,0.25)');
+    grad.addColorStop(1, 'rgba(230,150,60,0)');
+    sg.fillStyle = grad;
+    sg.fillRect(0, 0, 64, 64);
+
+    let W = 0, H = 0, dpr = 1;
+    const resize = () => {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = innerWidth; H = innerHeight;
+      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    resize();
+    addEventListener('resize', resize);
+
+    const rnd = (a, b) => a + Math.random() * (b - a);
+    const motes = Array.from({ length: W < 700 ? 55 : 90 }, () => ({
+      x: rnd(0, W), y: rnd(0, H),
+      z: rnd(0.15, 1),            // profundidad: las cercanas son más grandes y se mueven más
+      vy: rnd(-0.25, -0.06),
+      ph: rnd(0, 6.28), sp: rnd(0.6, 1.8),
+    }));
+    const sparks = [];
+
+    const emit = (x, y, n) => {
+      for (let i = 0; i < n && sparks.length < 260; i++) {
+        const a = rnd(0, 6.28), v = rnd(0.3, 1.6);
+        sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 0.3, life: 0, max: rnd(0.5, 1.2), s: rnd(3, 7) });
+      }
+    };
+    const burst = (x, y, n = 28, power = 3) => {
+      for (let i = 0; i < n && sparks.length < 260; i++) {
+        const a = (i / n) * 6.28 + rnd(-0.15, 0.15), v = rnd(0.5, 1) * power;
+        sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0, max: rnd(0.7, 1.4), s: rnd(4, 9) });
+      }
+    };
+
+    let lastScroll = scrollY, active = false, raf = 0, t0 = performance.now();
+    const loop = (now) => {
+      raf = active ? requestAnimationFrame(loop) : 0;
+      const dt = Math.min((now - t0) / 1000, 0.05); t0 = now;
+      const dScroll = scrollY - lastScroll; lastScroll = scrollY;
+      ctx.clearRect(0, 0, W, H);
+      ctx.globalCompositeOperation = 'lighter';
+      const t = now / 1000;
+      for (const m of motes) {
+        m.y += m.vy * (0.4 + m.z) - dScroll * m.z * 0.35;
+        m.x += Math.sin(t * 0.4 + m.ph) * 0.12 * m.z;
+        if (m.y < -20) { m.y = H + 20; m.x = rnd(0, W); }
+        if (m.y > H + 20) { m.y = -20; m.x = rnd(0, W); }
+        const tw = 0.55 + 0.45 * Math.sin(t * m.sp + m.ph);
+        const size = 3 + m.z * 9;
+        ctx.globalAlpha = (0.12 + 0.5 * m.z) * tw;
+        ctx.drawImage(sprite, m.x - size / 2, m.y - size / 2, size, size);
+      }
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const p = sparks[i];
+        p.life += dt;
+        if (p.life > p.max) { sparks.splice(i, 1); continue; }
+        p.vx *= 0.96; p.vy = p.vy * 0.96 + 0.035;
+        p.x += p.vx; p.y += p.vy - dScroll;
+        const k = 1 - p.life / p.max;
+        const size = p.s * (0.5 + k);
+        ctx.globalAlpha = k * k;
+        ctx.drawImage(sprite, p.x - size / 2, p.y - size / 2, size, size);
+      }
+      ctx.globalAlpha = 1;
+    };
+    const setActive = (on) => {
+      if (on === active) return;
+      active = on;
+      if (on) { t0 = performance.now(); lastScroll = scrollY; raf = requestAnimationFrame(loop); }
+      else { cancelAnimationFrame(raf); ctx.clearRect(0, 0, W, H); }
+    };
+    // solo trabaja cuando la invitación está en pantalla (la portada tiene su propia animación)
+    const storyEl = $('.story');
+    if ('IntersectionObserver' in window && storyEl) {
+      new IntersectionObserver((e) => setActive(e[0].isIntersecting && !document.hidden)).observe(storyEl);
+    } else setActive(true);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) setActive(false);
+      else if (storyEl.getBoundingClientRect().top < innerHeight) setActive(true);
+    });
+    return { emit, burst };
+  })();
+
   // Hilo de luz: baja desde la estrella, pasa por cada capítulo y termina en el sello
   const story = $('.story');
   const svg = $('.thread');
@@ -128,6 +230,7 @@
     let len = 0;
     let nodes = [];
     let endY = 0;
+    let lastLo = 0;
 
     // posición sin contar las animaciones de aparición (offsetTop ignora transform)
     const offset = (el) => {
@@ -166,7 +269,7 @@
         c.setAttribute('cy', y);
         c.setAttribute('r', 2.5);
         nodesG.appendChild(c);
-        return { c, y };
+        return { c, y, lit: false };
       });
       update();
     };
@@ -196,8 +299,22 @@
         el.setAttribute('cy', pt.y);
         el.style.opacity = show;
       });
-      nodes.forEach((n) => n.c.classList.toggle('is-lit', pt.y >= n.y - 1 || lo >= len));
-      endStar.classList.toggle('is-lit', lo >= len - 1);
+      const sr = svg.getBoundingClientRect();
+      const moved = Math.abs(lo - lastLo);
+      if (show && moved > 0.5) fx.emit(sr.left + pt.x, sr.top + pt.y, Math.min(8, Math.ceil(moved / 7)));
+      lastLo = lo;
+      nodes.forEach((n) => {
+        const lit = pt.y >= n.y - 1 || lo >= len;
+        if (lit && !n.lit) fx.burst(sr.left + Number(n.c.getAttribute('cx')), sr.top + n.y, 22, 2.4);
+        n.lit = lit;
+        n.c.classList.toggle('is-lit', lit);
+      });
+      const endLit = lo >= len - 1;
+      if (endLit && !endStar.classList.contains('is-lit')) {
+        const er = endStar.getBoundingClientRect();
+        fx.burst(er.left + er.width / 2, er.top + er.height / 2, 46, 4.2);
+      }
+      endStar.classList.toggle('is-lit', endLit);
     };
     const onScroll = () => {
       if (!ticking) { ticking = true; requestAnimationFrame(update); }
