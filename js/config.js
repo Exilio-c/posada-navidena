@@ -9,7 +9,7 @@ window.INVITACION = {
 
   // Quién invita y a qué
   anfitriones: 'Familia García López',
-  evento: 'Cena de Navidad',
+  evento: 'Posada Navideña',
   mensaje:
     'Este año queremos compartir la noche más bonita del año con las personas que más queremos. Nos encantaría que nos acompañes.',
 
@@ -34,7 +34,7 @@ window.INVITACION = {
 
   // Confirmación por WhatsApp: código de país + número, sin espacios ni signos
   whatsapp: '5215512345678',
-  confirmarAntes: '18 de diciembre',
+  confirmarAntes: 'hoy 17 de diciembre por la noche',
 
   // Música opcional: pon el nombre de un archivo .mp3 de esta carpeta, por ejemplo 'musica.mp3'
   musica: '',
