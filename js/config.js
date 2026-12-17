@@ -29,7 +29,7 @@ window.INVITACION = {
   },
 
   // Detalles
-  vestimenta: 'Formal, con un toque de azul, blanco o dorado',
+  vestimenta: 'Libre: ven como te sientas cómodo. Eso sí, trae algo abrigador, que la noche va a estar fría.',
   notas: [
     'Habrá intercambio de regalos (monto sugerido: $300)',
     'Llega con tiempo para el brindis de las 9:00 p. m.',
