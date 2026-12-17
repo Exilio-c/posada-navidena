@@ -19,7 +19,7 @@ window.INVITACION = {
 
   // Lugar
   lugar: {
-    nombre: 'Casa de Lei',
+    nombre: 'Salón de eventos',
     direccion: 'Calle Moctezuma 1451, Col. Lomas del Valle Sur, 60110 Uruapan, Michoacán',
     // Texto con el que Google Maps encuentra el lugar (para el mapa y el enlace).
     // Así ubica el pin sobre Calle Moctezuma; con "Lomas del Valle Sur" no lo encuentra.
