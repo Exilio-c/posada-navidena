@@ -30,6 +30,8 @@
   const G = window.INVITADO || {};
   const guest = String(G.nombre || params.get('invitado') || '').trim().slice(0, 60);
   const passes = parseInt(G.pases || params.get('pases'), 10);
+  // Familia o grupo ("Familia de Gloria", "Los Pérez"): los textos van en plural
+  const family = /^(familia|los |las )/i.test(guest);
   if (guest) {
     const el = $('[data-guest]');
     el.textContent = guest;
@@ -37,7 +39,7 @@
   }
   if (passes > 0) {
     const el = $('[data-passes]');
-    el.innerHTML = `Hemos reservado <strong>${passes}</strong> ${passes === 1 ? 'lugar' : 'lugares'} para ti`;
+    el.innerHTML = `Hemos reservado <strong>${passes}</strong> ${passes === 1 ? 'lugar' : 'lugares'} para ${family ? 'ustedes' : 'ti'}`;
     el.hidden = false;
   }
 
@@ -103,9 +105,9 @@
 
   // WhatsApp
   const fechaTxt = valid ? fmt({ day: 'numeric', month: 'long' }) : '';
-  // Una persona: "Soy Litzy…"; una familia: "Somos Familia…"; con más de un pase se agrega "Seremos N"
-  const plural = /^(familia|los |las )/i.test(guest);
-  let msg = `¡Hola! ${guest ? `${plural ? 'Somos' : 'Soy'} ${guest} y c` : 'C'}onfirmo mi asistencia a la ${C.evento} del ${fechaTxt}.`;
+  // Una persona: "Soy Litzy y confirmo mi…"; una familia: "Somos la Familia de Gloria y confirmamos nuestra…"
+  const quien = !guest ? '' : family ? `Somos ${/^familia/i.test(guest) ? 'la ' : ''}${guest} y c` : `Soy ${guest} y c`;
+  let msg = `¡Hola! ${quien || 'C'}${family ? 'onfirmamos nuestra' : 'onfirmo mi'} asistencia a la ${C.evento} del ${fechaTxt}.`;
   if (passes > 1) msg += ` Seremos ${passes}.`;
   $('[data-rsvp]').href = `https://wa.me/${String(C.whatsapp || '').replace(/\D/g, '')}?text=${enc(msg)}`;
 
