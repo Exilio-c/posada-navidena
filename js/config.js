@@ -8,7 +8,7 @@ window.INVITACION = {
   año: '2026',
 
   // Quién invita y a qué
-  anfitriones: 'Familia García López',
+  anfitriones: 'Lei',
   evento: 'Posada Navideña',
   mensaje:
     'Este año queremos compartir la noche más bonita del año con las personas que más queremos. Nos encantaría que nos acompañes.',
@@ -19,7 +19,7 @@ window.INVITACION = {
 
   // Lugar
   lugar: {
-    nombre: 'Casa de la Familia García',
+    nombre: 'Casa de Lei',
     direccion: 'Calle Moctezuma 1451, Col. Lomas del Valle Sur, 60110 Uruapan, Michoacán',
     // Texto con el que Google Maps encuentra el lugar (para el mapa y el enlace).
     // Así ubica el pin sobre Calle Moctezuma; con "Lomas del Valle Sur" no lo encuentra.
