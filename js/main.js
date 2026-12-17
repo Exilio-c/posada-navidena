@@ -11,7 +11,7 @@
     const v = get(el.dataset.text);
     if (v) el.textContent = v;
   });
-  if (C.evento) document.title = `Invitación · ${C.evento}`;
+  if (C.evento && !window.INVITADO) document.title = `Invitación · ${C.evento}`;
 
   // Fecha
   const date = new Date(C.fecha);
@@ -25,10 +25,11 @@
     $('[data-time]').textContent = fmt({ hour: 'numeric', minute: '2-digit', hour12: true });
   }
 
-  // Invitado y pases desde el enlace (?invitado=Ana&pases=2)
+  // Invitado y pases: de su página propia (/susi/) o del enlace (?invitado=Ana&pases=2)
   const params = new URLSearchParams(location.search);
-  const guest = (params.get('invitado') || '').trim().slice(0, 60);
-  const passes = parseInt(params.get('pases'), 10);
+  const G = window.INVITADO || {};
+  const guest = String(G.nombre || params.get('invitado') || '').trim().slice(0, 60);
+  const passes = parseInt(G.pases || params.get('pases'), 10);
   if (guest) {
     const el = $('[data-guest]');
     el.textContent = guest;
@@ -340,7 +341,7 @@
   // Música opcional
   if (C.musica) {
     const btn = $('[data-music]');
-    const audio = new Audio(C.musica);
+    const audio = new Audio((window.INVITADO ? '../' : '') + C.musica);
     audio.loop = true;
     btn.hidden = false;
     btn.addEventListener('click', () => {

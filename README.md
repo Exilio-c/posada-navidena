@@ -33,3 +33,16 @@ y entra a http://localhost:8000
 - `js/config.js`: **tus datos**
 - `js/tree.js`: el árbol animado
 - `js/main.js`: cuenta regresiva, botones y enlaces
+
+## Un enlace propio para cada invitado
+
+1. Escribe a tus invitados en **`invitados.csv`** (nombre y cuántos lugares):
+
+   ```
+   nombre,pases
+   Susi,1
+   Litzy,2
+   ```
+
+2. Ejecuta `python generar_invitados.py`. Se crea una carpeta para cada uno (`susi/`, `litzy/`…), y en **`enlaces.txt`** quedan los enlaces listos para mandar, por ejemplo `https://exilio-c.github.io/posada-navidena/susi/`.
+3. Guarda los cambios y súbelos. Vuelve a ejecutar el script cada vez que cambies `index.html` o la lista.
