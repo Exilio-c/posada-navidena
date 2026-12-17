@@ -104,13 +104,17 @@
       <p class="finale__ask">¿Nos acompañas?</p>
       <p class="finale__text">Confírmanos a más tardar <strong data-text="confirmarAntes">hoy 17 de diciembre por la noche</strong>, así preparamos tu lugar en la mesa.</p>
       <div class="count" data-count hidden>
+        <div class="count__name" data-name-wrap hidden>
+          <label class="count__label" for="rsvpName">¿Quién confirma?</label>
+          <input id="rsvpName" class="count__input" data-name type="text" placeholder="Escribe tu nombre" autocomplete="name" maxlength="60" enterkeyhint="done">
+        </div>
         <p class="count__label">¿Cuántos vienen?</p>
         <div class="count__ctrl">
           <button type="button" class="count__btn" data-count-minus aria-label="Uno menos">&minus;</button>
           <output class="count__num" data-count-num aria-live="polite">2</output>
           <button type="button" class="count__btn" data-count-plus aria-label="Uno más">+</button>
         </div>
-        <p class="count__hint">Elijan el número y toquen <em>Confirmar</em></p>
+        <p class="count__hint" data-count-hint>Elijan el número y toquen <em>Confirmar</em></p>
       </div>
       <a class="seal" data-rsvp href="#" target="_blank" rel="noopener" aria-label="Confirmar asistencia por WhatsApp">
         <svg class="seal__ring" viewBox="0 0 200 200" aria-hidden="true">

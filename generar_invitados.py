@@ -33,7 +33,7 @@ base = (RAIZ / 'index.html').read_text(encoding='utf-8')
 for marca in RAIZ.glob(f'*/{MARCA}'):
     shutil.rmtree(marca.parent)
 
-enlaces = []
+enlaces = [f'Enlace general, sin nombre (escriben su nombre y cuántos vienen): {SITIO}', '']
 with open(RAIZ / 'invitados.csv', encoding='utf-8-sig', newline='') as f:
     for fila in csv.DictReader(f):
         nombre = (fila.get('nombre') or '').strip()

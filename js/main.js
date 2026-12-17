@@ -37,11 +37,13 @@
     el.textContent = guest;
     el.hidden = false;
   }
-  // Invitación abierta: no sabemos cuántos vienen, ellos lo eligen al confirmar
-  const open = !!G.abierto;
+  // Invitación abierta: no sabemos cuántos vienen, ellos lo eligen al confirmar.
+  // Sin nombre (enlace general): además escriben quién confirma.
+  const askName = !guest;
+  const open = !!G.abierto || (askName && !(passes > 0));
   if (open) {
     const el = $('[data-passes]');
-    el.textContent = family ? 'Toda la familia es bienvenida' : 'Puedes venir con los tuyos';
+    el.textContent = family ? 'Toda la familia es bienvenida' : askName ? 'Tú y los tuyos son bienvenidos' : 'Puedes venir con los tuyos';
     el.hidden = false;
   } else if (passes > 0) {
     const el = $('[data-passes]');
@@ -112,9 +114,13 @@
   // WhatsApp
   const fechaTxt = valid ? fmt({ day: 'numeric', month: 'long' }) : '';
   // Una persona: "Soy Litzy y confirmo mi…"; una familia: "Somos la Familia de Gloria y confirmamos nuestra…"
-  const quien = !guest ? '' : family ? `Somos ${/^familia/i.test(guest) ? 'la ' : ''}${guest} y c` : `Soy ${guest} y c`;
+  const nameInput = $('[data-name]');
+  const who = () => guest || (askName && nameInput ? nameInput.value.trim().slice(0, 60) : '');
   const rsvp = (n) => {
-    let msg = `¡Hola! ${quien || 'C'}${family ? 'onfirmamos nuestra' : 'onfirmo mi'} asistencia a la ${C.evento} del ${fechaTxt}.`;
+    const nombre = who();
+    const fam = /^(familia|los |las )/i.test(nombre);  // también si escriben "Familia Pérez"
+    const quien = !nombre ? '' : fam ? `Somos ${/^familia/i.test(nombre) ? 'la ' : ''}${nombre} y c` : `Soy ${nombre} y c`;
+    let msg = `¡Hola! ${quien || 'C'}${fam ? 'onfirmamos nuestra' : 'onfirmo mi'} asistencia a la ${C.evento} del ${fechaTxt}.`;
     if (n > 1) msg += ` Seremos ${n}.`;
     $('[data-rsvp]').href = `https://wa.me/${String(C.whatsapp || '').replace(/\D/g, '')}?text=${enc(msg)}`;
   };
@@ -123,7 +129,19 @@
     const box = $('[data-count]');
     const num = $('[data-count-num]');
     const minus = $('[data-count-minus]');
-    let n = 2;
+    let n = askName ? 1 : 2;
+    if (askName) {
+      $('[data-name-wrap]').hidden = false;
+      $('[data-count-hint]').innerHTML = 'Escribe tu nombre, elige cuántos vienen y toca <em>Confirmar</em>';
+      nameInput.addEventListener('input', () => { nameInput.classList.remove('is-missing'); rsvp(n); });
+      // Sin nombre no se confirma: así siempre sabemos quién viene
+      $('[data-rsvp]').addEventListener('click', (e) => {
+        if (who()) return;
+        e.preventDefault();
+        nameInput.classList.remove('is-missing'); void nameInput.offsetWidth; nameInput.classList.add('is-missing');
+        nameInput.focus();
+      });
+    }
     const set = (v) => {
       n = Math.min(40, Math.max(1, v));
       num.textContent = n;

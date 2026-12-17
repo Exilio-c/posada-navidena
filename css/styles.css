@@ -466,6 +466,26 @@ svg { width: 1.15em; height: 1.15em; fill: none; stroke: currentColor; stroke-wi
 /* ¿Cuántos vienen? (invitaciones sin número fijo) */
 .count { margin: 2.2rem auto 0; }
 .count[hidden] { display: none; }
+.count__name { margin-bottom: 2rem; }
+.count__name[hidden] { display: none; }
+.count__input {
+  display: block;
+  width: min(100%, 17rem);
+  margin: 0.7rem auto 0;
+  padding: 0.5rem 0.2rem 0.55rem;
+  border: 0;
+  border-bottom: 1px solid rgba(228, 194, 122, 0.45);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ice);
+  font: italic 400 1.45rem/1.2 var(--serif);
+  text-align: center;
+  transition: border-color 0.25s, box-shadow 0.25s;
+}
+.count__input::placeholder { color: var(--muted); }
+.count__input:focus { outline: none; border-bottom-color: var(--gold-hi); box-shadow: 0 10px 18px -14px var(--glow); }
+.count__input.is-missing { border-bottom-color: #ff9d7a; animation: nudge 0.4s ease-in-out; }
+@keyframes nudge { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
 .count__label {
   font-family: var(--sans);
   font-size: 0.72rem;

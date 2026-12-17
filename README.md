@@ -49,3 +49,7 @@ y entra a http://localhost:8000
 
 2. Ejecuta `python generar_invitados.py`. Se crea una carpeta para cada uno (`susi/`, `litzy/`…), y en **`enlaces.txt`** quedan los enlaces listos para mandar, por ejemplo `https://exilio-c.github.io/posada-navidena/susi/`.
 3. Guarda los cambios y súbelos. Vuelve a ejecutar el script cada vez que cambies `index.html` o la lista.
+
+## Enlace general (sin nombre)
+
+https://exilio-c.github.io/posada-navidena/ sirve para cualquier persona: escribe su nombre, elige cuántos vienen con − y +, y toca Confirmar. Sin nombre no deja confirmar, para que siempre sepas quién viene.
