@@ -22,7 +22,8 @@ def pagina(base, nombre, pases):
     titulo = f'{nombre}: te invitamos a nuestra Posada Navideña'
     s = re.sub(r'<title>.*?</title>', f'<title>{html.escape(titulo)}</title>', s, count=1)
     s = re.sub(r'(<meta property="og:title" content=")[^"]*', lambda m: m.group(1) + html.escape(titulo), s, count=1)
-    datos = json.dumps({'nombre': nombre, 'pases': pases}, ensure_ascii=False)
+    datos = {'nombre': nombre, 'pases': pases} if pases else {'nombre': nombre, 'abierto': True}
+    datos = json.dumps(datos, ensure_ascii=False)
     return s.replace('<script src="../js/config.js">', f'<script>window.INVITADO = {datos};</script>\n  <script src="../js/config.js">', 1)
 
 
@@ -38,12 +39,13 @@ with open(RAIZ / 'invitados.csv', encoding='utf-8-sig', newline='') as f:
         nombre = (fila.get('nombre') or '').strip()
         if not nombre:
             continue
-        pases = int((fila.get('pases') or '1').strip() or 1)
+        texto = (fila.get('pases') or '').strip()
+        pases = int(texto) if texto.isdigit() else None  # vacío = no sabemos cuántos vienen
         carpeta = RAIZ / slug(nombre)
         carpeta.mkdir(exist_ok=True)
         (carpeta / 'index.html').write_text(pagina(base, nombre, pases), encoding='utf-8', newline='\n')
         (carpeta / MARCA).write_text('Carpeta creada por generar_invitados.py\n', encoding='utf-8')
-        enlaces.append(f'{nombre} ({pases}): {SITIO}{slug(nombre)}/')
+        enlaces.append(f'{nombre} ({pases or "ellos eligen cuántos"}): {SITIO}{slug(nombre)}/')
 
 (RAIZ / 'enlaces.txt').write_text('\n'.join(enlaces) + '\n', encoding='utf-8')
 print('\n'.join(enlaces))

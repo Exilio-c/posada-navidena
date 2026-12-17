@@ -37,7 +37,13 @@
     el.textContent = guest;
     el.hidden = false;
   }
-  if (passes > 0) {
+  // Invitación abierta: no sabemos cuántos vienen, ellos lo eligen al confirmar
+  const open = !!G.abierto;
+  if (open) {
+    const el = $('[data-passes]');
+    el.textContent = family ? 'Toda la familia es bienvenida' : 'Puedes venir con los tuyos';
+    el.hidden = false;
+  } else if (passes > 0) {
     const el = $('[data-passes]');
     el.innerHTML = `Hemos reservado <strong>${passes}</strong> ${passes === 1 ? 'lugar' : 'lugares'} para ${family ? 'ustedes' : 'ti'}`;
     el.hidden = false;
@@ -107,9 +113,31 @@
   const fechaTxt = valid ? fmt({ day: 'numeric', month: 'long' }) : '';
   // Una persona: "Soy Litzy y confirmo mi…"; una familia: "Somos la Familia de Gloria y confirmamos nuestra…"
   const quien = !guest ? '' : family ? `Somos ${/^familia/i.test(guest) ? 'la ' : ''}${guest} y c` : `Soy ${guest} y c`;
-  let msg = `¡Hola! ${quien || 'C'}${family ? 'onfirmamos nuestra' : 'onfirmo mi'} asistencia a la ${C.evento} del ${fechaTxt}.`;
-  if (passes > 1) msg += ` Seremos ${passes}.`;
-  $('[data-rsvp]').href = `https://wa.me/${String(C.whatsapp || '').replace(/\D/g, '')}?text=${enc(msg)}`;
+  const rsvp = (n) => {
+    let msg = `¡Hola! ${quien || 'C'}${family ? 'onfirmamos nuestra' : 'onfirmo mi'} asistencia a la ${C.evento} del ${fechaTxt}.`;
+    if (n > 1) msg += ` Seremos ${n}.`;
+    $('[data-rsvp]').href = `https://wa.me/${String(C.whatsapp || '').replace(/\D/g, '')}?text=${enc(msg)}`;
+  };
+  if (open) {
+    // Selector "¿Cuántos vienen?": el número elegido va en el mensaje de WhatsApp
+    const box = $('[data-count]');
+    const num = $('[data-count-num]');
+    const minus = $('[data-count-minus]');
+    let n = 2;
+    const set = (v) => {
+      n = Math.min(40, Math.max(1, v));
+      num.textContent = n;
+      minus.disabled = n <= 1;
+      num.classList.remove('is-bump'); void num.offsetWidth; num.classList.add('is-bump');
+      rsvp(n);
+    };
+    minus.addEventListener('click', () => set(n - 1));
+    $('[data-count-plus]').addEventListener('click', () => set(n + 1));
+    box.hidden = false;
+    set(n);
+  } else {
+    rsvp(passes);
+  }
 
   // Aparición al hacer scroll
   const reveals = $$('.reveal');

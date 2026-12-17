@@ -42,7 +42,10 @@ y entra a http://localhost:8000
    nombre,pases
    Susi,1
    Litzy,2
+   Familia de la maestra Esperanza,
    ```
+
+   Si dejas **vacío** el número de pases, la invitación muestra "¿Cuántos vienen?" con botones − y +, y el número elegido va en el mensaje de WhatsApp.
 
 2. Ejecuta `python generar_invitados.py`. Se crea una carpeta para cada uno (`susi/`, `litzy/`…), y en **`enlaces.txt`** quedan los enlaces listos para mandar, por ejemplo `https://exilio-c.github.io/posada-navidena/susi/`.
 3. Guarda los cambios y súbelos. Vuelve a ejecutar el script cada vez que cambies `index.html` o la lista.
