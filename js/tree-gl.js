@@ -9,13 +9,16 @@
   if (!canvas) return;
 
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const here = (document.currentScript && document.currentScript.src) || 'js/tree-gl.js';
+  // Mientras el sobre de entrada está cerrado, el árbol espera (así su intro se ve completa)
+  let gated = document.documentElement.classList.contains('is-gated');
   const FW_N = 12; // fuegos artificiales simultáneos como máximo
 
   function fallback() {
     const fresh = canvas.cloneNode(false);
     canvas.replaceWith(fresh);
     const s = document.createElement('script');
-    s.src = 'js/tree.js';
+    s.src = here.replace(/tree-gl\.js(\?.*)?$/, 'tree.js');
     document.body.appendChild(s);
   }
 
@@ -1081,7 +1084,7 @@
     return { r, g, b, best, bx, by };
   }
 
-  const start = performance.now();
+  let start = performance.now();
   const timeOffset = reduce ? 12 : 0;
   let running = true, raf = 0;
   let perfFrames = 0, perfTime = 0, last = start;
@@ -1272,7 +1275,7 @@
   }
 
   function play() {
-    if (raf) return;
+    if (raf || gated) return;
     running = true;
     last = performance.now();
     raf = requestAnimationFrame(frame);
@@ -1286,7 +1289,12 @@
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); pause(); });
 
   resize();
-  raf = requestAnimationFrame(frame);
+  if (!gated) raf = requestAnimationFrame(frame);
+  document.addEventListener('invitacion:abierta', () => {
+    gated = false;
+    start = performance.now();
+    play();
+  }, { once: true });
 
   if ('IntersectionObserver' in window) {
     new IntersectionObserver((entries) => (entries[0].isIntersecting ? play() : pause())).observe(canvas);

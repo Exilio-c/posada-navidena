@@ -37,6 +37,34 @@
     el.textContent = guest;
     el.hidden = false;
   }
+  // Sobre de entrada: al tocar "Abrir invitación" se quita, empieza la música
+  // (ese toque es el permiso que piden los celulares) y arranca el árbol
+  const gate = $('[data-gate]');
+  if (gate) {
+    // siempre se abre desde el principio (el árbol), aunque recarguen la página
+    const top = () => scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    top();
+    addEventListener('load', top, { once: true });
+    if (valid) {
+      const d = fmt({ weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '');
+      const h = fmt({ hour: 'numeric', minute: '2-digit', hour12: true }).replace(/\s*a\.?\s*m\.?/i, ' am').replace(/\s*p\.?\s*m\.?/i, ' pm');
+      $('[data-gate-date]').textContent = `${d.charAt(0).toUpperCase() + d.slice(1)} · ${h}`;
+    }
+    if (guest) {
+      const to = $('[data-gate-to]');
+      to.textContent = `Para ${guest}`;
+      to.hidden = false;
+    }
+    $('[data-gate-open]').addEventListener('click', () => {
+      top();
+      gate.classList.add('is-open');
+      document.documentElement.classList.remove('is-gated');
+      document.dispatchEvent(new Event('invitacion:abierta'));
+      setTimeout(() => gate.remove(), 1200);
+    });
+  }
+
   // Invitación abierta: no sabemos cuántos vienen, ellos lo eligen al confirmar.
   // Sin nombre (enlace general): además escriben quién confirma.
   const askName = !guest;
