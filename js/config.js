@@ -20,8 +20,11 @@ window.INVITACION = {
   // Lugar
   lugar: {
     nombre: 'Casa de la Familia García',
-    direccion: 'Av. Ejemplo 123, Col. Centro, Ciudad',
-    // Pega aquí el enlace de Google Maps. Si lo dejas vacío, se busca la dirección.
+    direccion: 'Calle Moctezuma 1451, Col. Lomas del Valle Sur, 60110 Uruapan, Michoacán',
+    // Texto con el que Google Maps encuentra el lugar (para el mapa y el enlace).
+    // Así ubica el pin sobre Calle Moctezuma; con "Lomas del Valle Sur" no lo encuentra.
+    ubicacionMapa: 'Moctezuma 1451, Lomas del Valle, 60110 Uruapan, Mich.',
+    // Si tienes el enlace exacto de Google Maps (Compartir > Copiar enlace), pégalo aquí.
     mapa: '',
   },
 

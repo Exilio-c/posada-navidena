@@ -76,8 +76,16 @@
   }
 
   // Mapa
-  const mapa = C.lugar?.mapa || `https://www.google.com/maps/search/?api=1&query=${enc(C.lugar?.direccion || '')}`;
+  const mapQuery = C.lugar?.ubicacionMapa || C.lugar?.direccion || '';
+  const mapa = C.lugar?.mapa || `https://www.google.com/maps/search/?api=1&query=${enc(mapQuery)}`;
   $('[data-map]').href = mapa;
+  // Mapa dentro de la invitación (se carga solo cuando llegas a esa parte)
+  const embed = $('[data-map-embed]');
+  if (embed && mapQuery) {
+    embed.src = `https://maps.google.com/maps?q=${enc(mapQuery)}&z=16&hl=es&output=embed`;
+  } else if (embed) {
+    embed.parentElement.hidden = true;
+  }
 
   // Notas
   const notes = Array.isArray(C.notas) ? C.notas.filter(Boolean) : [];
