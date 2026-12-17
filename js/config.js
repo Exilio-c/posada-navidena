@@ -8,7 +8,7 @@ window.INVITACION = {
   año: '2026',
 
   // Quién invita y a qué
-  anfitriones: 'Lei',
+  anfitriones: 'Familia de Lei',
   evento: 'Posada Navideña',
   mensaje:
     'Este año queremos compartir la noche más bonita del año con las personas que más queremos. Nos encantaría que nos acompañes.',
