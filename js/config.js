@@ -29,13 +29,13 @@ window.INVITACION = {
   },
 
   // Detalles
-  vestimenta: 'Libre: ven como te sientas cómodo. Eso sí, trae algo abrigador, que la noche va a estar fría.',
+  vestimenta: 'Libre: ven con lo que te haga sentir a gusto. Eso sí, trae algo abrigador, que la noche va a estar fría.',
   notas: [
     'Ven con toda la actitud del mundo y con mucha hambre: habrá cena para todos.',
   ],
 
   // Confirmación por WhatsApp: código de país + número, sin espacios ni signos
-  whatsapp: '524523381395',
+  whatsapp: '524521282933',
   confirmarAntes: 'hoy 17 de diciembre por la noche',
 
   // Música opcional: pon el nombre de un archivo .mp3 de esta carpeta, por ejemplo 'musica.mp3'

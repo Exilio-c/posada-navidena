@@ -102,8 +102,10 @@
 
   // WhatsApp
   const fechaTxt = valid ? fmt({ day: 'numeric', month: 'long' }) : '';
-  let msg = `¡Hola! ${guest ? `Somos ${guest} y c` : 'C'}onfirmo mi asistencia a la ${C.evento} del ${fechaTxt}.`;
-  if (passes > 0) msg += ` Seremos ${passes}.`;
+  // Una persona: "Soy Susi…"; varias o una familia: "Somos…" y cuántos serán
+  const plural = passes > 1 || /^(familia|los |las )/i.test(guest);
+  let msg = `¡Hola! ${guest ? `${plural ? 'Somos' : 'Soy'} ${guest} y c` : 'C'}onfirmo mi asistencia a la ${C.evento} del ${fechaTxt}.`;
+  if (passes > 1) msg += ` Seremos ${passes}.`;
   $('[data-rsvp]').href = `https://wa.me/${String(C.whatsapp || '').replace(/\D/g, '')}?text=${enc(msg)}`;
 
   // Aparición al hacer scroll
