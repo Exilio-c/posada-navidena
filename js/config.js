@@ -35,7 +35,7 @@ window.INVITACION = {
   ],
 
   // Confirmación por WhatsApp: código de país + número, sin espacios ni signos
-  whatsapp: '5215512345678',
+  whatsapp: '524523381395',
   confirmarAntes: 'hoy 17 de diciembre por la noche',
 
   // Música opcional: pon el nombre de un archivo .mp3 de esta carpeta, por ejemplo 'musica.mp3'
