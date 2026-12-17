@@ -11,7 +11,7 @@ window.INVITACION = {
   anfitriones: 'Familia de Lei',
   evento: 'Posada Navideña',
   mensaje:
-    'Este año queremos compartir la noche más bonita del año con las personas que más queremos. Nos encantaría que nos acompañes.',
+    'Como cada diciembre, encendemos las velas y abrimos la puerta a quien llega a pedir posada. Este año queremos que la luz nos encuentre juntos: entre villancicos, ponche caliente y el abrazo de quienes más queremos. Tu lugar en la mesa ya te espera.',
 
   // Fecha y hora. Formato: AAAA-MM-DDTHH:MM (24 horas)
   fecha: '2026-12-19T20:00',
