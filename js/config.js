@@ -31,6 +31,7 @@ window.INVITACION = {
   // Detalles
   vestimenta: 'Libre: ven como te sientas cómodo. Eso sí, trae algo abrigador, que la noche va a estar fría.',
   notas: [
+    'Ven con toda la actitud del mundo y con mucha hambre: habrá cena para todos.',
     'Habrá intercambio de regalos (monto sugerido: $300)',
     'Llega con tiempo para el brindis de las 9:00 p. m.',
   ],
