@@ -40,6 +40,9 @@ window.INVITACION = {
 
   // Música opcional: pon el nombre de un archivo .mp3 de esta carpeta, por ejemplo 'musica.mp3'
   musica: '',
+  // O una canción de YouTube: el código que va después de "watch?v=" en el enlace del video.
+  // Suena desde YouTube al tocar el botón de música (no se copia ni se sube la canción).
+  musicaYoutube: 'aAkMkVFwAoo',  // Mariah Carey · All I Want for Christmas Is You (video oficial)
 };
 
 /* ENLACES PERSONALIZADOS PARA CADA INVITADO

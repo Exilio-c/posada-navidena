@@ -627,6 +627,8 @@ svg { width: 1.15em; height: 1.15em; fill: none; stroke: currentColor; stroke-wi
   cursor: pointer;
 }
 .music[hidden] { display: none; }
+/* Reproductor de YouTube: solo se escucha, no se ve */
+.yt-audio { position: fixed; left: -9999px; top: 0; width: 200px; height: 200px; overflow: hidden; opacity: 0; pointer-events: none; }
 .music.is-playing { border-color: var(--gold); color: var(--gold); box-shadow: 0 0 18px -4px rgba(228, 194, 122, 0.6); }
 
 /* ---------- Animaciones ---------- */

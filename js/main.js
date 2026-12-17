@@ -386,7 +386,57 @@
     if ('ResizeObserver' in window) new ResizeObserver(build).observe(story);
   }
 
-  // Música opcional
+  // Música opcional desde YouTube: el reproductor se prepara oculto cuando la página ya cargó,
+  // y suena al tocar el botón (los celulares no dejan que suene sola)
+  if (!C.musica && C.musicaYoutube) {
+    const btn = $('[data-music]');
+    const id = String(C.musicaYoutube).trim();
+    let player = null, ready = false, want = false;
+    const mark = (on) => {
+      btn.classList.toggle('is-playing', on);
+      btn.setAttribute('aria-label', on ? 'Pausar música' : 'Reproducir música');
+    };
+    const make = () => {
+      const host = document.createElement('div');
+      host.className = 'yt-audio';
+      host.setAttribute('aria-hidden', 'true');
+      host.innerHTML = '<div id="ytAudio"></div>';
+      document.body.appendChild(host);
+      window.onYouTubeIframeAPIReady = () => {
+        player = new YT.Player('ytAudio', {
+          width: 200, height: 200, videoId: id,
+          playerVars: { autoplay: 0, controls: 0, loop: 1, playlist: id, playsinline: 1, rel: 0, disablekb: 1, fs: 0, iv_load_policy: 3 },
+          events: {
+            onReady: () => { ready = true; player.setVolume(80); if (want) player.playVideo(); },
+            onStateChange: (e) => {
+              if (e.data === YT.PlayerState.PLAYING) mark(true);
+              else if (e.data === YT.PlayerState.PAUSED) mark(false);
+              else if (e.data === YT.PlayerState.ENDED) player.playVideo();
+            },
+            onError: () => { btn.hidden = true; },
+          },
+        });
+      };
+      const tag = document.createElement('script');
+      tag.src = 'https://www.youtube.com/iframe_api';
+      document.head.appendChild(tag);
+    };
+    btn.hidden = false;
+    btn.addEventListener('click', () => {
+      want = !btn.classList.contains('is-playing');
+      mark(want);
+      if (!ready) return;  // aún cargando: suena en cuanto esté listo
+      if (want) {
+        player.playVideo();
+        // Si el celular no deja sonar, el botón vuelve a "apagado" en vez de mentir
+        setTimeout(() => { if (want && player.getPlayerState() !== YT.PlayerState.PLAYING) mark(false); }, 4000);
+      } else player.pauseVideo();
+    });
+    const start = () => setTimeout(make, 1500);
+    if (document.readyState === 'complete') start(); else addEventListener('load', start, { once: true });
+  }
+
+  // Música opcional (archivo .mp3 en la carpeta)
   if (C.musica) {
     const btn = $('[data-music]');
     const audio = new Audio((window.INVITADO ? '../' : '') + C.musica);
