@@ -14,7 +14,7 @@ window.INVITACION = {
     'Este año queremos compartir la noche más bonita del año con las personas que más queremos. Nos encantaría que nos acompañes.',
 
   // Fecha y hora. Formato: AAAA-MM-DDTHH:MM (24 horas)
-  fecha: '2026-12-24T20:00',
+  fecha: '2026-12-19T20:00',
   duracionHoras: 5, // para "Agregar a mi calendario"
 
   // Lugar
@@ -34,7 +34,7 @@ window.INVITACION = {
 
   // Confirmación por WhatsApp: código de país + número, sin espacios ni signos
   whatsapp: '5215512345678',
-  confirmarAntes: '20 de diciembre',
+  confirmarAntes: '18 de diciembre',
 
   // Música opcional: pon el nombre de un archivo .mp3 de esta carpeta, por ejemplo 'musica.mp3'
   musica: '',
