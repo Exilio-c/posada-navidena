@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#07060c">
+  <title>Friends de Zidi: te invitamos a nuestra Posada Navideña</title>
+  <meta name="description" content="Te invitamos a nuestra Posada Navideña.">
+  <meta property="og:title" content="Friends de Zidi: te invitamos a nuestra Posada Navideña">
+  <meta property="og:description" content="Abre tu invitación ✦">
+  <script>document.documentElement.classList.add('js', 'is-gated')</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Jost:wght@300;400;500&family=Pinyon+Script&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/styles.css">
+</head>
+<body>
+
+  <!-- Sobre de entrada: al tocar "Abrir invitación" empieza la música y el árbol -->
+  <div class="gate" data-gate>
+    <div class="gate__inner">
+      <p class="gate__from"><span data-text="anfitriones">Familia de Lei</span> te invita</p>
+      <p class="gate__title foil" data-text="evento">Posada Navideña</p>
+      <p class="gate__date" data-gate-date>Sábado 19 de diciembre · 8:00 pm</p>
+      <p class="gate__to" data-gate-to hidden></p>
+      <button class="gate__open" type="button" data-gate-open>
+        <span class="gate__ring" aria-hidden="true"></span>
+        <span>Abrir invitación</span>
+      </button>
+      <p class="gate__hint">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>
+        Sube el volumen
+      </p>
+    </div>
+  </div>
+
+  <!-- Portada con el árbol animado -->
+  <header class="hero">
+    <canvas id="tree" aria-hidden="true"></canvas>
+    <div class="hero__text">
+      <h1 class="hero__title" data-text="tituloAnimacion">Feliz Navidad</h1>
+      <p class="hero__year" data-text="año">2026</p>
+    </div>
+    <a href="#invitacion" class="hero__scroll">Abre tu invitación</a>
+  </header>
+
+  <!-- Polvo dorado que flota detrás de la invitación -->
+  <canvas class="dust" aria-hidden="true"></canvas>
+
+  <main class="story">
+    <!-- Hilo de luz que baja desde la estrella y une los capítulos -->
+    <svg class="thread" aria-hidden="true">
+      <defs>
+        <radialGradient id="sparkGlow"><stop offset="0" stop-color="#fff6dc"/><stop offset="0.25" stop-color="#ffd98a" stop-opacity="0.7"/><stop offset="1" stop-color="#ffb84d" stop-opacity="0"/></radialGradient>
+      </defs>
+      <path class="thread__base"/>
+      <path class="thread__halo"/>
+      <path class="thread__line"/>
+      <g class="thread__nodes"></g>
+      <circle class="thread__spark-halo" r="16" fill="url(#sparkGlow)"/>
+      <circle class="thread__spark" r="2.4"/>
+    </svg>
+
+    <!-- I. La invitación, como una carta -->
+    <section id="invitacion" class="chapter reveal">
+      <p class="chapter__num" data-node>I <span>La invitación</span></p>
+      <p class="letter__to" data-guest hidden></p>
+      <p class="letter__lead"><span data-text="anfitriones">Familia de Lei</span> te invita, con todo el cariño, a nuestra</p>
+      <h2 class="letter__event foil" data-text="evento">Posada Navideña</h2>
+      <p class="letter__body" data-text="mensaje"></p>
+      <p class="passes" data-passes hidden></p>
+    </section>
+
+    <!-- II. La noche -->
+    <section class="chapter reveal">
+      <p class="chapter__num" data-node>II <span>La noche</span></p>
+      <div class="when">
+        <span class="when__weekday" data-weekday>sábado</span>
+        <span class="when__day foil" data-day>19</span>
+        <span class="when__month" data-month>diciembre</span>
+        <span class="when__meta"><span data-time>8:00 p. m.</span><i></i><span data-year>2026</span></span>
+      </div>
+      <div class="countdown" data-countdown aria-label="Tiempo que falta">
+        <div><strong data-cd="d">00</strong><span>días</span></div>
+        <div><strong data-cd="h">00</strong><span>horas</span></div>
+        <div><strong data-cd="m">00</strong><span>min</span></div>
+        <div><strong data-cd="s">00</strong><span>seg</span></div>
+      </div>
+      <p class="today" data-today hidden>¡Hoy es la gran noche!</p>
+      <a class="link" data-calendar href="#" target="_blank" rel="noopener">Agregar a mi calendario <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg></a>
+    </section>
+
+    <!-- III. El lugar -->
+    <section class="chapter reveal">
+      <p class="chapter__num" data-node>III <span>El lugar</span></p>
+      <h3 class="place" data-text="lugar.nombre">Salón de eventos</h3>
+      <p class="address" data-text="lugar.direccion">Calle Moctezuma 1451, Col. Lomas del Valle Sur, 60110 Uruapan, Michoacán</p>
+      <div class="map">
+        <iframe data-map-embed title="Mapa del lugar" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+      </div>
+      <a class="link" data-map href="#" target="_blank" rel="noopener">Abrir en Google Maps <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg></a>
+    </section>
+
+    <!-- IV. Detalles -->
+    <section class="chapter reveal">
+      <p class="chapter__num" data-node>IV <span>Para tener en cuenta</span></p>
+      <dl class="notes">
+        <div>
+          <dt>Vestimenta</dt>
+          <dd data-text="vestimenta"></dd>
+        </div>
+        <div data-notes-wrap>
+          <dt>Además</dt>
+          <dd><ul data-notes></ul></dd>
+        </div>
+      </dl>
+    </section>
+
+    <!-- Final: el hilo termina en una estrella y el sello para confirmar -->
+    <section class="finale reveal" id="confirmar">
+      <span class="finale__star" data-end aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5c.7 5.6 4.9 9.8 10.5 10.5-5.6.7-9.8 4.9-10.5 10.5C11.3 16.9 7.1 12.7 1.5 12 7.1 11.3 11.3 7.1 12 1.5z"/></svg></span>
+      <p class="finale__ask">¿Nos acompañas?</p>
+      <p class="finale__text">Confírmanos a más tardar <strong data-text="confirmarAntes">hoy 17 de diciembre por la noche</strong>, así preparamos tu lugar en la mesa.</p>
+      <div class="count" data-count hidden>
+        <div class="count__name" data-name-wrap hidden>
+          <label class="count__label" for="rsvpName">¿Quién confirma?</label>
+          <input id="rsvpName" class="count__input" data-name type="text" placeholder="Escribe tu nombre" autocomplete="name" maxlength="60" enterkeyhint="done">
+        </div>
+        <p class="count__label">¿Cuántos vienen?</p>
+        <div class="count__ctrl">
+          <button type="button" class="count__btn" data-count-minus aria-label="Uno menos">&minus;</button>
+          <output class="count__num" data-count-num aria-live="polite">2</output>
+          <button type="button" class="count__btn" data-count-plus aria-label="Uno más">+</button>
+        </div>
+        <p class="count__hint" data-count-hint>Elijan el número y toquen <em>Confirmar</em></p>
+      </div>
+      <a class="seal" data-rsvp href="#" target="_blank" rel="noopener" aria-label="Confirmar asistencia por WhatsApp">
+        <svg class="seal__ring" viewBox="0 0 200 200" aria-hidden="true">
+          <defs><path id="sealPath" d="M100 100m-76 0a76 76 0 1 1 152 0a76 76 0 1 1-152 0"/></defs>
+          <text><textPath href="#sealPath" textLength="468" lengthAdjust="spacing">Confirmar asistencia ✦ por WhatsApp ✦</textPath></text>
+        </svg>
+        <span class="seal__core">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19l-4 1z"/></svg>
+          <span>Confirmar</span>
+        </span>
+      </a>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>Con cariño,</p>
+    <p class="script foil" data-text="anfitriones">Familia de Lei</p>
+  </footer>
+
+  <button class="music" type="button" data-music hidden aria-label="Reproducir música">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>
+  </button>
+
+  <script>window.INVITADO = {"nombre": "Friends de Zidi", "abierto": true};</script>
+  <script src="../js/config.js"></script>
+  <script src="../js/tree-gl.js"></script>
+  <script src="../js/main.js"></script>
+</body>
+</html>

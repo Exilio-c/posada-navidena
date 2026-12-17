@@ -31,7 +31,10 @@
   const guest = String(G.nombre || params.get('invitado') || '').trim().slice(0, 60);
   const passes = parseInt(G.pases || params.get('pases'), 10);
   // Familia o grupo ("Familia de Gloria", "Los Pérez"): los textos van en plural
-  const family = /^(familia|los |las )/i.test(guest);
+  // También grupos de amigos ("Friends de Zidi", "Amigos de…")
+  const isGroup = (n) => /^(familia|los |las |amig[oa]s\b|friends\b)/i.test(n);
+  const article = (n) => (/^familia/i.test(n) ? 'la ' : /^(amigos|friends)\b/i.test(n) ? 'los ' : /^amigas\b/i.test(n) ? 'las ' : '');
+  const family = isGroup(guest);
   if (guest) {
     const el = $('[data-guest]');
     el.textContent = guest;
@@ -71,7 +74,7 @@
   const open = !!G.abierto || (askName && !(passes > 0));
   if (open) {
     const el = $('[data-passes]');
-    el.textContent = family ? 'Toda la familia es bienvenida' : askName ? 'Tú y los tuyos son bienvenidos' : 'Puedes venir con los tuyos';
+    el.textContent = family ? (/^familia/i.test(guest) ? 'Toda la familia es bienvenida' : 'Todos son bienvenidos') : askName ? 'Tú y los tuyos son bienvenidos' : 'Puedes venir con los tuyos';
     el.hidden = false;
   } else if (passes > 0) {
     const el = $('[data-passes]');
@@ -146,8 +149,8 @@
   const who = () => guest || (askName && nameInput ? nameInput.value.trim().slice(0, 60) : '');
   const rsvp = (n) => {
     const nombre = who();
-    const fam = /^(familia|los |las )/i.test(nombre);  // también si escriben "Familia Pérez"
-    const quien = !nombre ? '' : fam ? `Somos ${/^familia/i.test(nombre) ? 'la ' : ''}${nombre} y c` : `Soy ${nombre} y c`;
+    const fam = isGroup(nombre);  // también si escriben "Familia Pérez"
+    const quien = !nombre ? '' : fam ? `Somos ${article(nombre)}${nombre} y c` : `Soy ${nombre} y c`;
     let msg = `¡Hola! ${quien || 'C'}${fam ? 'onfirmamos nuestra' : 'onfirmo mi'} asistencia a la ${C.evento} del ${fechaTxt}.`;
     if (n > 1) msg += ` Seremos ${n}.`;
     $('[data-rsvp]').href = `https://wa.me/${String(C.whatsapp || '').replace(/\D/g, '')}?text=${enc(msg)}`;
