@@ -386,54 +386,71 @@
     if ('ResizeObserver' in window) new ResizeObserver(build).observe(story);
   }
 
-  // Música opcional desde YouTube: el reproductor se prepara oculto cuando la página ya cargó,
-  // y suena al tocar el botón (los celulares no dejan que suene sola)
+  // Música desde YouTube, en automático: intenta sonar al abrir la invitación y, si el
+  // celular no lo deja (casi siempre lo bloquean), arranca con el primer toque en cualquier parte.
+  // El botón de la nota sirve para pausar o volver a poner la música.
   if (!C.musica && C.musicaYoutube) {
     const btn = $('[data-music]');
     const id = String(C.musicaYoutube).trim();
-    let player = null, ready = false, want = false;
+    let player = null, ready = false, want = true, userOff = false;
     const mark = (on) => {
       btn.classList.toggle('is-playing', on);
       btn.setAttribute('aria-label', on ? 'Pausar música' : 'Reproducir música');
     };
-    const make = () => {
-      const host = document.createElement('div');
-      host.className = 'yt-audio';
-      host.setAttribute('aria-hidden', 'true');
-      host.innerHTML = '<div id="ytAudio"></div>';
-      document.body.appendChild(host);
-      window.onYouTubeIframeAPIReady = () => {
-        player = new YT.Player('ytAudio', {
-          width: 200, height: 200, videoId: id,
-          playerVars: { autoplay: 0, controls: 0, loop: 1, playlist: id, playsinline: 1, rel: 0, disablekb: 1, fs: 0, iv_load_policy: 3 },
-          events: {
-            onReady: () => { ready = true; player.setVolume(80); if (want) player.playVideo(); },
-            onStateChange: (e) => {
-              if (e.data === YT.PlayerState.PLAYING) mark(true);
-              else if (e.data === YT.PlayerState.PAUSED) mark(false);
-              else if (e.data === YT.PlayerState.ENDED) player.playVideo();
-            },
-            onError: () => { btn.hidden = true; },
+    const play = () => { if (!ready) return; player.unMute(); player.setVolume(80); player.playVideo(); };
+    const host = document.createElement('div');
+    host.className = 'yt-audio';
+    host.setAttribute('aria-hidden', 'true');
+    host.innerHTML = '<div id="ytAudio"></div>';
+    document.body.appendChild(host);
+    window.onYouTubeIframeAPIReady = () => {
+      player = new YT.Player('ytAudio', {
+        width: 200, height: 200, videoId: id,
+        playerVars: { autoplay: 0, controls: 0, loop: 1, playlist: id, playsinline: 1, rel: 0, disablekb: 1, fs: 0, iv_load_policy: 3 },
+        events: {
+          onReady: () => { ready = true; if (want) play(); },
+          onStateChange: (e) => {
+            if (e.data === YT.PlayerState.PLAYING) {
+              const sounding = !player.isMuted();
+              mark(sounding);
+              if (sounding) off();  // ya suena: dejamos de escuchar los toques
+            }
+            else if (e.data === YT.PlayerState.PAUSED) mark(false);
+            else if (e.data === YT.PlayerState.ENDED) player.playVideo();
           },
-        });
-      };
-      const tag = document.createElement('script');
-      tag.src = 'https://www.youtube.com/iframe_api';
-      document.head.appendChild(tag);
+          onError: () => { btn.hidden = true; off(); },
+        },
+      });
     };
+    const tag = document.createElement('script');
+    tag.src = 'https://www.youtube.com/iframe_api';
+    document.head.appendChild(tag);
+
+    // Primer toque, clic o tecla en cualquier parte de la página: arranca la música
+    const kick = (e) => {
+      if (btn.contains(e.target)) return;  // el botón se encarga solo
+      if (userOff) return off();
+      want = true;
+      play();  // si aún no carga, sonará en cuanto esté lista
+    };
+    const evs = ['pointerup', 'touchend', 'click', 'keydown'];
+    const off = () => evs.forEach((t) => removeEventListener(t, kick, true));
+    evs.forEach((t) => addEventListener(t, kick, { capture: true, passive: true }));
+
     btn.hidden = false;
     btn.addEventListener('click', () => {
-      want = !btn.classList.contains('is-playing');
+      off();
+      const on = btn.classList.contains('is-playing');
+      want = !on;
+      userOff = on;  // si la pausaron a propósito, no vuelve a sonar sola
       mark(want);
-      if (!ready) return;  // aún cargando: suena en cuanto esté listo
+      if (!ready) return;  // aún cargando: suena en cuanto esté lista
       if (want) {
-        player.playVideo();
+        play();
         // Si el celular no deja sonar, el botón vuelve a "apagado" en vez de mentir
         setTimeout(() => { if (want && player.getPlayerState() !== YT.PlayerState.PLAYING) mark(false); }, 4000);
       } else player.pauseVideo();
     });
-    const start = () => setTimeout(make, 1500);
-    if (document.readyState === 'complete') start(); else addEventListener('load', start, { once: true });
   }
 
   // Música opcional (archivo .mp3 en la carpeta)
